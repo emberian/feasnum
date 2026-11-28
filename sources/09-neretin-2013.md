@@ -74,8 +74,8 @@ a reference to Rashevsky's 1973 article.
   theorems extracted from that critique; Neretin does not mention them. Kreisel, also hostile, called the general idea
   "natural and important".
 - **The find's gloss.** `00-the-find.md` has "closed under successor but not containing 10^12" and "claimed a
-  consistency proof for ZF on that basis". Both stand for 1961. The 1959 paper claims type theory with infinity, not
-  ZF. "Never completed and never refuted" also stands: no reviewer exhibits an error; all say they cannot reconstruct
+  consistency proof for ZF on that basis". Both stand for 1961. The 1959 paper announces type theory with infinity
+  and Zermelo's Z as its result and treats ZF conditionally (see `01-esenin-volpin-1959.md`). "Never completed and never refuted" also stands: no reviewer exhibits an error; all say they cannot reconstruct
   it, and Kreisel argues it cannot work as described.
 - The remark attributed to Тифарет and the fate of the late volumes were not traced to their sources in this pass.
 

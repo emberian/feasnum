@@ -107,14 +107,16 @@ relative to intuitionistic arithmetic.
 
 > Soit S un système contradictoire contenant une contradiction de longueur l₀ (la longueur étant définie comme le
 > nombre d'occurrences des formules). Je pose l = 2^(l₀+k), où k est une constante qui ne surpasse pas 50. Je cherche
-> un modèle où tous les théorèmes de S, dont la longueur de la démonstration est < l₀, soient des affirmations vraies.
+> un modèle où tous les théorèmes de S, dont la longueur de la démonstration est ≤ l₀, soient des affirmations vraies.
 > Je suppose que l₀ appartient à N — sinon je ne sais rien. (p. 206)
 > [Let S be contradictory with a contradiction of length l₀ (length = number of occurrences of formulas). Put
-> l = 2^(l₀+k), k a constant not exceeding 50. I look for a model in which all theorems of S with proofs of length < l₀
+> l = 2^(l₀+k), k a constant not exceeding 50. I look for a model in which all theorems of S with proofs of length ≤ l₀
 > are true. I suppose l₀ belongs to N — otherwise I know nothing.]
 
-- K_l: "en comptant, pour ainsi dire, chaque événement de K l fois de suite" [counting each event of K l times in a
-  row]. K is explicitly shorter than 10¹², so K_l is explicitly shorter than 10¹²·l. "La propriété essentielle de K_l
+- K_l: the series whose events establish, for numbers m of N, that ∃a(m < a·l) with a ranging over the numbers of N
+  equivalent to numbers of K; "en comptant, pour ainsi dire, chaque événement de K l fois de suite" [counting each
+  event of K l times in a row]. (The sign in "≤ l₀" above and this definition were read from the page image; p. 215
+  restates the claim with "< l₀".) K is explicitly shorter than 10¹², so K_l is explicitly shorter than 10¹²·l. "La propriété essentielle de K_l
   consiste en ce que le nombre l est ajoutable pour cette suite": for each a of K_l, a + l exists. Initial event α₁,
   leading operation p(α).
 - D_l: a branching process with initial events a₀, a₁, …, a_{10¹²·l} and leading operations [x] and x + z (z of the form
@@ -248,6 +250,8 @@ irreproachability. Step 3's Trad is declared an unjustified hypothesis.
   argument then cannot prove Con(ZF). Whatever exceeds ZF must sit in conditions I–III, the notion "terme", and the
   comparison of K with N; none is axiomatised. Kreisel (Zbl): the axioms for "feasible" he could find "are reducible to
   arithmetic".
+- **10¹² or ½·10¹².** Page 206 says K is explicitly shorter than 10¹², page 209 that it is shorter than ½·10¹². The
+  construction on p. 209 needs the second.
 - **The role of 10¹² and of the heartbeats.** Geiser's MR review of the 1970 paper says the "heuristic device used in
   EV1 to produce a natural number series with fewer than 10¹² elements is not necessary". In 1961 the number does work:
   it bounds K, hence K_l, and the half-way index ½·10¹²·l separates the certainly-empty atoms V from the rest.
