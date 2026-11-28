@@ -1,10 +1,10 @@
-# Occurrence-Based Identification, Literal Condition II, and Certified Bounded Search
+# Occurrence-Based Identification, Literal Condition II, and Bounded Search
 
 This report documents two standalone modules:
 - [apparent.rs](kernel/src/apparent.rs): an occurrence-based natural-deduction verifier with **no hash-consing in the trusted kernel**, timely part-by-part identity derivations (`1961` p. 212, `1981` p. 277, `1995` p. 31), and Esenin-Volpin's literal `1961` p. 211 arrow-product recurrence ($F_p, G_p, H_p$) alongside `1981` p. 280 slot-identified arrow closure.
-- [search.rs](kernel/src/search.rs): an exact branch-and-bound / Robinson-unification skeleton search certifying unconditional global minima for refutations of $T_1[S^n 0]$.
+- [search.rs](kernel/src/search.rs): a branch-and-bound skeleton search for shortest refutations of $T_1[S^n 0]$ in the six-rule implication/universal calculus (`Ax, Hyp, Lam, Gen, Mp, Inst`).
 
-Run `cargo run --release --manifest-path kernel/Cargo.toml --bin apparent_check -- --teeth` to verify the negative-control suite, `--bin apparent_check` for the occurrence and Condition II replays, and `--bin apparent_check -- --search` for the certified bounded searches. ([CLI driver](kernel/src/bin/apparent_check.rs))
+Run `cargo run --release --manifest-path kernel/Cargo.toml --bin apparent_check -- --teeth` to verify the negative-control suite, `--bin apparent_check` for the occurrence and Condition II replays, and `--bin apparent_check -- --search [METRIC N [BUDGET]]` for the bounded searches. ([CLI driver](kernel/src/bin/apparent_check.rs)) Every number below is in a file under [`replay/`](replay/): `apparent_check.txt`, `apparent_check-teeth.txt`, `search-*.txt`.
 
 ---
 
@@ -35,7 +35,7 @@ Here `writes` counts concrete postorder syntax tokens written, `ids` counts tota
 
 **Verdict (answering `7c`):**
 - On **unary numerals** ($S^{1024} 0$), even Boolos's 106-line higher-order compression must construct and collate the explicit 1,025-symbol unary numeral at the end (`id_ticks = 1,026`, `29,524` total ticks).
-- On **exponential terms** ($\theta = 2^{2^{S^{10} 0}}$, tree size 14), **syntactic occurrence identification is cheap and the contradiction is real, not apparent**: the entire 124-line DAG refutation writes 2,988 tokens, performs 618 timely part-by-part identifications, and identifies the final $F(2^{2^{S^{10} 0}})$ against $\neg F(2^{2^{S^{10} 0}})$ in **14 ticks** (`3,606` ticks total on the DAG; `13,897` unfolded to a tree). Because `ExpStep` and `SuccExp0` rewrite abbreviated termoids in place without unrolling unary strokes, syntactic collation alone cannot block $T_1[2^{1024}]$ once total $2^x$ is admitted.
+- On **exponential terms** ($\theta = 2^{2^{S^{10} 0}}$, 13 symbols, so $F(\theta)$ has 14), **syntactic occurrence identification is cheap and the contradiction is real, not apparent**: the entire 124-line DAG refutation writes 2,988 tokens, performs 618 timely part-by-part identifications, and identifies the final $F(2^{2^{S^{10} 0}})$ against $\neg F(2^{2^{S^{10} 0}})$ in **14 ticks** (`3,606` ticks total on the DAG; `13,897` unfolded to a tree). Because `ExpStep` and `SuccExp0` rewrite abbreviated termoids in place without unrolling unary strokes, syntactic collation alone cannot block $T_1[2^{1024}]$ once total $2^x$ is admitted.
 
 ---
 
@@ -56,24 +56,58 @@ Wave 1's `clos0` counter in `kernel.rs` evaluated higher-order proof closures (`
 | **`cuts(2, 10)` ($2^{1024}$) Tree** | `Sealed` | 525 | 166 | **166** | **12** | $1,024$ | 14,391 |
 
 **Exact mechanism:**
-1. **Syntactic cardinality stays polynomial:** Unlike higher-order cut elimination, literal first-order arrow multiplication on `cuts(2, 10)` generates **151** distinct arrow texts on the DAG (**300** on the unfolded tree), with maximum token length **28** and total cost **6,880** ticks. It substitutes symbolic exponential subterms (`0 + 2^(2^10)`) rather than unrolling `ExpStep` into $2^{1024}$ unary strokes.
+1. **Syntactic cardinality stays polynomial:** Unlike higher-order cut elimination, literal first-order arrow multiplication on `cuts(2, 10)` generates **151** distinct arrow texts on the DAG (**300** on the unfolded tree), with maximum token length **28** and total cost **6,880** ticks. It composes exponential subterms symbolically and never unrolls `ExpStep` into $2^{1024}$ unary strokes.
 2. **Semantic ground value hits $2^{1024}$:** When detachment links propagate across `ImpE` (`Detach`/`Local`), those 151 arrows assemble a 28-symbol closed subterm whose ground value is **$2^{1024}$** (whereas sealing closed lemmas caps ground subterms at $2^{10} = 1,024$). Thus Condition II blocks `cuts(2, 10)` **not** by blowing up syntactic arrow count $|\widetilde{F}|$, but only when paired with **Condition I/II partial-term designation** ([MSPT.md](MSPT.md)): the composed 28-token termoid fails to designate in any short series $K$ with $M_K < 2^{1024}$.
 
 ---
 
-## 3. Certified Shortest-Contradiction Search (`search.rs`, `Q2a`)
+## 3. Shortest-Contradiction Search (`search.rs`, `Q2a`)
 
-`search.rs` certifies unconditional minima for $T_1[S^n 0]$ across two precisely stated scopes:
+**What is searched.** Proofs built from six rules: axiom, hypothesis, $\to$I (`Lam`), $\forall$I (`Gen`), $\to$E (`Mp`),
+$\forall$E (`Inst`), over formulas in $\bot, F, =, \to, \forall$. The kernel also has $\land, \lor, \leftrightarrow, \exists$,
+$\bot_E$ and $\bot_c$; those rules are not in the search space, and nothing here shows they cannot shorten a
+refutation. Every minimum below is a minimum over six-rule proofs.
 
-1. **Full $T_1[S^n 0]$ signature (all 8 axioms including `SuccExp0`, `ExpStep`, `ZeroAdd`, `ExpCong`, `Cong0` retained):**
-   Because every proof step has formula `tree_size >= 1` (`bot` = 1, `F(t)` >= 2) and mandatory header/axiom overhead in `FNP1`, branch-and-bound with Robinson unification (`concrete_filter`) and bounded term-stock completion (`Stock`) certifies exact global minima over **all** natural-deduction refutations in $T_1[S^n 0]$:
-   - `sym_lines` (tree-sum symbol budget): **$n = 0 \mapsto 7$** (`excluded_through = 6`, `0` unresolved), **$n = 1 \mapsto 24$** (`excluded_through = 23`, `351` states, `0` unresolved).
-   - `FNP1 bytes`: **$n = 0 \mapsto 23$ bytes** (`excluded_through = 22`), **$n = 1 \mapsto 60$ bytes** (`excluded_through = 59`, `64` states, `0` unresolved).
+**What kind of result.** Each line is the output of a computation by `search.rs` that reports `0` unresolved
+skeletons under a budget one below a witness. The search is trusted code. Its completeness rests on the following
+reductions, argued in comments in the source and not machine-checked:
 
-2. **Successor-chain fragment $\{Zero0, Step0, NotTheta\}$ (arithmetic/congruence axioms conservatively pruned):**
-   Using normal-spine tracing (`trace`), propositional-skeleton decomposition + quantifier chain decoration (`decorations`), and linear Diophantine depth feasibility (`depths_possible` / `fo_complete`), `search.rs` certifies:
-   - **First-order `dag_lines`:**
-     - $n = 0$: **3** (`excluded_through = 2`)
-     - $1 \le n \le 7$: **$2n + 4$ is the exact global minimum** ($6, 8, 10, 12, 14, 16, 18$; at $n = 7$, `budget = 17` exhausts `60,180,083` states with `0` unresolved!). At $n = 8$, the `L_2` two-step lemma witness achieves `upper = 19 < 2(8) + 4 = 20`.
-   - **First-order `tree_lines`:** **$3$** at $n = 0$, and **$3n + 3$** ($6, 9, 12, 15$) certified globally minimal for $1 \le n \le 4$ (`130` states at $n = 4$, `0` unresolved).
-   - **Propositional skeleton (`Step0` body schematic, quantifier rules erased):** `prop-dag` certified **$n + 4$** ($6..12$) for $2 \le n \le 8$ (`425,738` states at $n = 8$, `0` unresolved); `prop-tree` certified **$2n + 3$** ($7..15$) for $2 \le n \le 6$ (`6,822` states at $n = 6$, `0` unresolved).
+- for every metric: shape unification of skeletons (`Types`), and `bound`, a lower bound on the cost of every
+  completion of a partial skeleton;
+- `symbols`: Robinson unification on elimination-only skeletons (`concrete_filter`, which keeps every skeleton that
+  contains a hypothesis, `Gen` or `Lam`), then bounded term-stock completion (`Stock`);
+- `bytes`: `concrete_filter` only; `Stock` is not called. `bound` charges 2 bytes per axiom or hypothesis record and
+  3 per other record, the least lengths `encode_stream` writes for them (`--teeth` checks the accountant against the
+  encoder on 22 witness proofs), and `mandatory_bytes` charges the header and the formulas of `Zero0`, `NotTheta`
+  and, for $n > 0$, `Step0`, which every refutation uses;
+- `dag` and `tree` below the direct bound: the claim that such a proof needs a hypothesis, a discharge, a
+  generalisation and two instantiations (the `b-4` split), the normal-spine trace on the propositional skeleton
+  (`trace`), and re-insertion of quantifier chains (`decorations`), each candidate checked by `trace` and by
+  `fo_complete` with the depth equations of `depths_possible`. `trace` panics on an axiom outside
+  $\{Zero0, Step0, NotTheta\}$ instead of keeping the skeleton (`--teeth`).
+
+**Results, six-rule calculus, all 8 axioms of $T_1[S^n 0]$** (`SuccExp0`, `ExpStep`, `ZeroAdd`, `ExpCong`, `Cong0` included):
+
+| Metric | $n = 0$ | $n = 1$ |
+|---|---|---|
+| `sym_lines` (sum of conclusion tree sizes over DAG lines) | **7** (budget 6: `0` states) | **24** (budget 23: `351` states, `0` unresolved) |
+| length of `encode_stream` (`FNP1`) | **23** bytes (budget 22: `0` states) | **60** bytes (budget 59: `64` states, `0` unresolved) |
+
+The byte row is about the canonical encoder, which writes every conclusion and hypothesis formula. It is not the
+length of the shortest stream the verifier accepts: `verify_stream` rebuilds the axioms itself, and a hand-written
+12-byte stream (header, two axiom records, one detachment) is an accepted closed refutation of $T_1[0]$
+(`--teeth`).
+
+**Results, six-rule calculus, axioms $\{Zero0, Step0, NotTheta\}$:**
+
+| Metric | Minimum | Range searched | Largest run |
+|---|---|---|---|
+| `dag_lines` | $3$ at $n = 0$; $2n + 4$ ($6, 8, \dots, 18$) | $0 \le n \le 7$ | $n = 7$, budget 17: `60,180,083` states, `0` unresolved |
+| `tree_lines` | $3$ at $n = 0$; $3n + 3$ ($6, 9, 12, 15$) | $0 \le n \le 4$ | $n = 4$, budget 14: `130` states, `0` unresolved |
+| `prop-dag` (`Step0` body schematic, quantifier rules erased) | $n + 4$ ($6, \dots, 12$) | $2 \le n \le 8$ | $n = 8$, budget 11: `425,738` states, `0` unresolved |
+| `prop-tree` | $2n + 3$ ($7, \dots, 15$) | $2 \le n \le 6$ | $n = 6$, budget 14: `6,822` states, `0` unresolved |
+
+For `dag_lines` with $n \le 4$ and `tree_lines` with $n \le 3$ the budget is excluded by `bound` at the root (`0`
+states): the mandatory axioms, joins and quantifier steps already exceed it. At $n = 8$ the two-step lemma `L_2`
+gives a 19-line refutation, below $2 \cdot 8 + 4 = 20$ (`replay/search-dag-8-upper.txt`; no lower bound was run at
+$n = 8$).
