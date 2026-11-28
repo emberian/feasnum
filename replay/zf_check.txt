@@ -1,0 +1,45 @@
+# command: cd kernel && cargo build --release --bin zf_check -j6 && ./target/release/zf_check && ./target/release/zf_check --teeth && ./target/release/zf_check --ed
+# commit: 857d0067ea75bd356fd9ebd61e12f31d761ffdc2
+# kernel/src/zf_checks.rs sha256: d95d7c680ca22a8cde033e9f680f0409f0882c02fed000bdca19982acb759d36
+# toolchain: rustc 1.100.0-nightly (0dfb098f3 2026-08-31); exit status 0 for all three runs
+
+## zf_check
+singleton and pair projections: lines=29 R=29 arrows=1 |F~|=1 max-p=0 collation=675 assignments=164319 (m,j,rho)=(3,1,2) |K+D|=1+(2^524291-1) h=[a=0 b=0 c=0 d=0 q=2]
+listed union 2: lines=9 R=9 arrows=2 |F~|=3 max-p=1 collation=257 assignments=21 (m,j,rho)=(2,2,2) |K+D|=2+(2^1026-1) h=[a=1 b=1 q=1 i=0]
+listed union 3: lines=12 R=12 arrows=2 |F~|=3 max-p=1 collation=467 assignments=121 (m,j,rho)=(3,3,2) |K+D|=3+(2^524291-1) h=[a=2 b=2 c=2 q=2 i=1]
+listed union 4: lines=15 R=15 arrows=2 |F~|=3 max-p=1 collation=710 assignments=965 (m,j,rho)=(4,4,2) |K+D|=4+(2^68719476740-1) h=[a=3 b=3 c=3 d=3 q=3 i=2]
+pure union listing 4: lines=438 R=160 arrows=9 |F~|=9 max-p=0 collation=19712 assignments=114111 (m,j,rho)=(4,4,2) |K+D|=4+(2^68719476740-1) h=[a1=3 a2=3 b1=3 b2=3 z=3 i=3 v=3 w=3 g=2]
+bounded power and separation: lines=11 R=11 arrows=1 |F~|=1 max-p=0 collation=558 assignments=3078 (m,j,rho)=(2,2,1) |K+D|=1025 h=[u=0 z=1 y=1 n=1]
+witnessed replacement: lines=5 R=5 arrows=2 |F~|=2 max-p=0 collation=133 assignments=5 (m,j,rho)=(2,2,1) |K+D|=1025 h=[i=1 y=1 z=0]
+graded infinity: lines=29 R=26 arrows=3 |F~|=3 max-p=1 collation=292 assignments=109 (m,j,rho)=(3,3,1) |K+D|=524290 h=[alpha=1 beta=2 a=0 b=1 delta=1 I_witness=0]
+
+## zf_check --teeth
+groundEscape: Ca: incomplete or extraneous instance range
+identified successor splice: wdc: positive C-cycle
+unarrived seed: unarrived seed-numeral identification
+unrestricted Ext: Ext: no witness at x=2 (alpha_3)
+middle seed in finite inductive axiom: C: middle seed in inductive axiom
+induction premise arrow: B: arrow outside b1-b3 and certified b4(a)
+missing Carnap premise: Ca: incomplete or extraneous instance range
+stroke ceiling: E: numeric term exceeds stroke budget
+undesignated successor: F: numeric arrow in R
+pruned proof length: G: too many formula occurrences in R
+distinct variable ceiling: H: distinct variables exceed l0
+MP slots: collation head/slot mismatch
+sense (a) length: length ceiling
+false ground axiom: line 1 false under [None]
+Logic P, P->P |- Q: propositional/equality inference
+Logic P, P->P, (P->P)->(P->P) |- Q: propositional/equality inference
+Q6d chain 1: |F~|=1 max-p=1
+Q6d chain 2: |F~|=5 max-p=3
+Q6d chain 3: |F~|=13 max-p=7
+Q6d chain 4: |F~|=29 max-p=15
+Q6d chain 5: |F~|=61 max-p=31
+
+## zf_check --ed
+projections: ed: depth weights violate an arrow
+list 2: ed: depth weights violate an arrow
+power: depth assignment accepted [0, 1, 1, 1], |K+D|=1025
+replacement: ed: no unique depth and height for i
+infinity: ed: no unique depth and height for beta
+graded successor: depth assignment accepted [0, 1], |K+D|=9
