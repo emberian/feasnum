@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.setrecursionlimit(100_000)
 
-from feaslib import summarise, normal_failures, check_nd, pp_form, NDError, Bot, max_sizes, dag_nodes, tree_nodes
+from feaslib import serial, summarise, normal_failures, check_nd, pp_form, NDError, Bot, max_sizes, dag_nodes, tree_nodes
 from proofs import (
     AXIOMS,
     FACT3_AXIOMS,
@@ -134,7 +134,7 @@ def main():
         terms = derivation_terms(node)
         extrema = {}
         for key, measure_fn in (("lambda", lam), ("alpha", alpha), ("pi", pi)):
-            best = max(terms, key=measure_fn)
+            best = max(terms, key=lambda t: (measure_fn(t), -serial(t)))
             closed = not free_term(best)
             extrema[key] = {
                 "root": best[0],
@@ -233,7 +233,7 @@ def main():
     }
     path = HERE / "results.json"
     path.write_text(json.dumps(out, indent=2))
-    print("wrote", path)
+    print("wrote", path.name)
 
 
 if __name__ == "__main__":

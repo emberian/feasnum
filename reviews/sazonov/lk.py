@@ -26,6 +26,7 @@ ponens is →L against the open universal hypothesis.
 from __future__ import annotations
 
 from feaslib import (
+    by_serial,
     Add,
     All,
     And,
@@ -339,7 +340,7 @@ def lk_weakR(child, formula):
 
 
 def lk_weakL_all(child, formulas):
-    for formula in formulas:
+    for formula in by_serial(formulas):
         child = lk_weakL(child, formula)
     return child
 
@@ -562,7 +563,7 @@ def translate_implication(major, minor, consumer=None):
     # First premise: Γ ⇒ Δ, A. Minor currently proves Γ0 ⇒ A.
     extra_right = set(delta) - set(_seq_of(minor_p)[1])
     first = minor_p
-    for formula in extra_right:
+    for formula in by_serial(extra_right):
         first = lk_weakR(first, formula)
     stepped = lk_impL(first, second, implication)
     return dissolve_left(major, stepped)

@@ -112,20 +112,20 @@ so the axiom holds at 2^{1024}−1 and fails at 2^{1024}. For a parameter c the 
 
 ### The nine derivations of Fact 4, and Fact 5
 
-Each line is a closed normal natural deduction from FEAS, and a cut-free sequent proof of the same end-sequent. “axioms” counts distinct FEAS₀ names plus MAIN where it is used.
+Each line is a closed normal natural deduction from FEAS, and a cut-free sequent proof of the same end-sequent. “axioms” counts distinct FEAS₀ names plus MAIN where it is used. “LK lines” is the size of the sequent proof this translation writes, with weakenings applied in the order in which their formulas were first built; it is a property of the translation, not a minimum.
 
 | theorem | DAG | tree | λ | α | π | axiom names | LK lines | raa |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | S(0) | 8 | 8 | 1 | 3 | 7 | 3 | 14 | 0 |
 | ¬S(ν(10)) | 15 | 17 | 11 | 21 | 41 | 2 | 28 | 0 |
-| ∃x (S(x) ∧ ¬S(x+1)) | 73 | 84 | 11 | 21 | 41 | 5 | 253 | 10 |
+| ∃x (S(x) ∧ ¬S(x+1)) | 73 | 84 | 11 | 21 | 41 | 5 | 221 | 10 |
 | M(0) | 11 | 11 | 2 | 3 | 5 | 4 | 27 | 0 |
 | ¬M(u(10)) | 95 | 267 | 1024 | 2048 | 4096 | 10 | 367 | 0 |
 | ∀x (M(x) → M(x+1)) | 15 | 16 | 2 | 4 | 8 | 2 | 37 | 0 |
 | ∀a∀b (a ≤ b → (S(b) → S(a))) | 15 | 15 | 1 | 3 | 7 | 1 | 22 | 0 |
 | ∀a∀b (a ≤ b → (M(b) → M(a))) | 18 | 19 | 1 | 2 | 4 | 1 | 33 | 0 |
 | ∀x (S(x) → M(x)) | 31 | 33 | 2 | 4 | 8 | 5 | 76 | 0 |
-| Fact 5, ¬∀x (M(x) → M(x+1)) | 5259 | 41235 | 1026 | 2051 | 4101 | 12 | 24010 | 0 |
+| Fact 5, ¬∀x (M(x) → M(x+1)) | 5259 | 41235 | 1026 | 2051 | 4101 | 12 | 24009 | 0 |
 
 S(0). The witness is 1. LOG_1 and LOG_0 give ⌊log₂⌋⌊log₂⌋ 1 = 0, and LE_REFL plus a left replacement give 0 ≤ ⌊log₂⌋⌊log₂⌋ 1.
 
@@ -173,7 +173,7 @@ Measured size of this derivation:
 | α | 2051 |
 | π | 6146 |
 | axiom formulas on the cut-free end-sequent | 13 |
-| LK lines | 54680 |
+| LK lines | 54679 |
 | raa | 0 |
 
 The leaf maximum and the AST maximum are realised by ν(512)+ν(512), value 1024, with λ = 1026 and α = 2051. Two terms in the derivation have that size. The parenthesised maximum is realised by one term, ⌊log₂⌋(f^{1023}(1)+f^{1023}(1)), with π = 6146, λ = 2 and α = 2050. It is the intermediate right-hand side of DOUB, before logarithm congruence rewrites it to ⌊log₂⌋ f^{1024}(1). The tower term itself is smaller on every parenthesised count: π(f^{1024}(1)) = 3073 and π(⌊log₂⌋⌊log₂⌋ f^{1024}(1)) = 3079.

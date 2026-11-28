@@ -24,12 +24,31 @@ _term_pool: dict = {}
 _form_pool: dict = {}
 
 
+_serial: dict = {}
+
+
 def _I(pool, key):
     hit = pool.get(key)
     if hit is None:
         pool[key] = key
+        _serial[key] = len(_serial)
         return key
     return hit
+
+
+def serial(x):
+    """Creation index of an interned term or formula.
+
+    A total order that does not depend on the process hash seed. Every loop
+    over a set of terms or formulas whose order can reach an output goes
+    through `by_serial`, so line counts and reported extremal terms are the
+    same in every run.
+    """
+    return _serial[x]
+
+
+def by_serial(items):
+    return sorted(items, key=serial)
 
 
 def C0():
