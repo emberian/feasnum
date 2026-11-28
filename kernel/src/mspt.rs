@@ -974,14 +974,20 @@ pub enum Rule {
         context: Formula,
     },
     Subterms(usize),
-    AddReorder(usize, Term),
-    /// From strict inequalities L_i <= R_i and E(upper), add the inequalities
-    /// and cancel common leaves to verify lower <= upper.
-    SumLe {
-        orders: Vec<usize>,
-        guard: usize,
-        lower: Term,
-    },
+    /// E(a) entails a+0 = a.
+    AddZero(usize),
+    /// E(a+S(b)) entails a+S(b) = S(a+b).
+    AddSucc(usize),
+    /// E(S(a+b)) entails the same strict recursion equation, guarded on the right.
+    SuccAddR(usize),
+    LeRefl(usize),
+    /// a <= b and E(S(b)) entail a <= S(b).
+    LeStep(usize, usize),
+    /// Invert the zero or successor endpoint of a strict order atom. On a
+    /// finite natural segment, an event at most S(b) is either at most b or
+    /// equal to S(b). This supplies the cases for reasoning from an order
+    /// hypothesis; LeRefl and LeStep only introduce order facts.
+    LeCases(usize),
     AndI(usize, usize),
     AndE(usize, bool),
     OrI(usize, Formula, bool),
@@ -1008,18 +1014,26 @@ impl Rule {
             | EqStrict(p)
             | Subterms(p)
             | AndE(p, _)
-            | AddReorder(p, _)
+            | AddZero(p)
+            | AddSucc(p)
+            | SuccAddR(p)
+            | LeRefl(p)
+            | LeCases(p)
             | OrI(p, _, _)
             | ImpI(p, _)
             | AllI(_, p) => vec![*p],
-            MP(p, q) | AndI(p, q) | AllE(p, _, q) | ExE(p, _, q) | ExI(_, _, _, p, q) => {
+            MP(p, q)
+            | AndI(p, q)
+            | AllE(p, _, q)
+            | ExE(p, _, q)
+            | ExI(_, _, _, p, q)
+            | LeStep(p, q) => {
                 vec![*p, *q]
             }
             OrE(d, l, r) => vec![*d, *l, *r],
             EqSubst {
                 equality, premise, ..
             } => vec![*equality, *premise],
-            SumLe { orders, guard, .. } => orders.iter().copied().chain([*guard]).collect(),
             Carnap(_, _, ps) => ps.clone(),
         }
     }
@@ -1039,6 +1053,7 @@ pub struct Proof {
 
 pub struct Checked {
     pub lines: usize,
+    pub ground_lines: usize,
     pub weights: Weights,
     pub max_w: usize,
     pub arrows: Nat,
@@ -1047,19 +1062,6 @@ pub struct Checked {
 
 fn conjunction(a: Formula, b: Formula) -> Formula {
     Formula::And(Box::new(a), Box::new(b))
-}
-
-// Flatten only addition at the indicated sort. A designated sum on an
-// initial segment bounds every partial sum of every permutation of its
-// nonnegative leaves, including any intermediate sums in a new bracketing.
-fn add_leaves<'a>(sort: Sort, term: &'a Term, leaves: &mut Vec<&'a Term>) {
-    match term {
-        Term::Add(s, l, r) if *s == sort => {
-            add_leaves(sort, l, leaves);
-            add_leaves(sort, r, leaves);
-        }
-        _ => leaves.push(term),
-    }
 }
 
 impl Proof {
@@ -1197,51 +1199,67 @@ impl Proof {
                     _ => return Err("term has no immediate operands".into()),
                 }
             }
-            Rule::AddReorder(p, rhs) => {
-                let F::E(s, lhs) = f(*p)? else {
-                    return Err("sum conversion needs E(lhs)".into());
+            Rule::AddZero(p) => {
+                let F::E(s, a) = f(*p)? else {
+                    return Err("AddZero needs E(a)".into());
                 };
-                let (mut left, mut right) = (vec![], vec![]);
-                add_leaves(*s, lhs, &mut left);
-                add_leaves(*s, rhs, &mut right);
-                left.sort();
-                right.sort();
-                if left != right {
-                    return Err("sum conversion changed an additive leaf or multiplicity".into());
-                }
-                F::Eq(*s, lhs.clone(), rhs.clone())
+                let sum = T::Add(*s, Box::new(a.clone()), Box::new(T::Zero(*s)));
+                F::Eq(*s, sum, a.clone())
             }
-            Rule::SumLe {
-                orders,
-                guard,
-                lower,
-            } => {
-                let F::E(s, upper) = f(*guard)? else {
-                    return Err("sum inequality needs a designated upper bound".into());
+            Rule::AddSucc(p) => {
+                let F::E(s, lhs @ T::Add(add_sort, a, succ_b)) = f(*p)? else {
+                    return Err("AddSucc needs E(a+S(b))".into());
                 };
-                // All left and right leaves designate by strictness. Equality
-                // of these formal sums gives upper - lower = sum(R_i - L_i)
-                // in ordinary integers. Hence the whole nonnegative lower
-                // sum, including every internal node, fits the horizon.
-                let (mut left, mut right) = (Vec::new(), Vec::new());
-                add_leaves(*s, upper, &mut left);
-                add_leaves(*s, lower, &mut right);
-                for order in orders {
-                    let F::Le(t, a, b) = f(*order)? else {
-                        return Err("expected an inequality premise".into());
-                    };
-                    if t != s {
-                        return Err("sum inequality premise at different sort".into());
-                    }
-                    add_leaves(*s, a, &mut left);
-                    add_leaves(*s, b, &mut right);
+                let T::Succ(succ_sort, b) = succ_b.as_ref() else {
+                    return Err("AddSucc needs a successor as the right summand".into());
+                };
+                if s != add_sort || s != succ_sort {
+                    return Err("AddSucc sort mismatch".into());
                 }
-                left.sort();
-                right.sort();
-                if left != right {
-                    return Err("sum inequality does not balance".into());
+                let sum = T::Add(*s, a.clone(), b.clone());
+                F::Eq(*s, lhs.clone(), T::Succ(*s, Box::new(sum)))
+            }
+            Rule::SuccAddR(p) => {
+                let F::E(s, rhs @ T::Succ(succ_sort, sum)) = f(*p)? else {
+                    return Err("SuccAddR needs E(S(a+b))".into());
+                };
+                let T::Add(add_sort, a, b) = sum.as_ref() else {
+                    return Err("SuccAddR needs a sum under successor".into());
+                };
+                if s != add_sort || s != succ_sort {
+                    return Err("SuccAddR sort mismatch".into());
                 }
-                F::Le(*s, lower.clone(), upper.clone())
+                let succ_b = T::Succ(*s, b.clone());
+                F::Eq(*s, T::Add(*s, a.clone(), Box::new(succ_b)), rhs.clone())
+            }
+            Rule::LeRefl(p) => {
+                let F::E(s, a) = f(*p)? else {
+                    return Err("LeRefl needs E(a)".into());
+                };
+                F::Le(*s, a.clone(), a.clone())
+            }
+            Rule::LeStep(p, q) => {
+                let (F::Le(s, a, b), F::E(t, rhs @ T::Succ(u, old))) = (f(*p)?, f(*q)?) else {
+                    return Err("LeStep needs a <= b and E(S(b))".into());
+                };
+                if s != t || s != u || old.as_ref() != b {
+                    return Err("LeStep successor guard mismatch".into());
+                }
+                F::Le(*s, a.clone(), rhs.clone())
+            }
+            Rule::LeCases(p) => {
+                let F::Le(s, a, upper) = f(*p)? else {
+                    return Err("LeCases needs an order premise".into());
+                };
+                let at_endpoint = F::Eq(*s, a.clone(), upper.clone());
+                match upper {
+                    T::Zero(t) if s == t => at_endpoint,
+                    T::Succ(t, b) if s == t => F::Or(
+                        Box::new(F::Le(*s, a.clone(), (**b).clone())),
+                        Box::new(at_endpoint),
+                    ),
+                    _ => return Err("LeCases needs zero or a successor at the same sort".into()),
+                }
             }
             Rule::AndI(p, q) => conjunction(f(*p)?.clone(), f(*q)?.clone()),
             Rule::AndE(p, right) => {
@@ -1363,11 +1381,15 @@ impl Proof {
                 pending.extend(self.lines[p].rule.parents());
             }
         }
+        let mut ground_lines = 0;
         for (idx, line) in self.lines[..=root]
             .iter()
             .enumerate()
             .filter(|(i, _)| used[*i])
         {
+            if matches!(line.rule, Rule::Ground(_)) {
+                ground_lines += 1;
+            }
             let validate = || -> Result<(), String> {
                 line.formula.check(&model.poset)?;
                 match &line.rule {
@@ -1396,6 +1418,7 @@ impl Proof {
         }
         Ok(Checked {
             lines: used.into_iter().filter(|b| *b).count(),
+            ground_lines,
             max_w: weights.values().copied().max().unwrap_or(0),
             weights,
             arrows: report.occurrences,

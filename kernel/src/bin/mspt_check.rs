@@ -848,45 +848,571 @@ mod positive {
         Ok((p, root, Weights::new()))
     }
 
-    // The premise at the top of each column survives discharge as a sequent
-    // assumption. In particular the larger sum is guarded in monotonicity.
-    fn addition() -> Result<Vec<(&'static str, Proof, usize)>> {
-        let (a, b, c) = (
-            Term::Var(Slot(1, K)),
-            Term::Var(Slot(2, K)),
-            Term::Var(Slot(3, K)),
-        );
-        let ab = sum(a.clone(), b.clone());
-        let bc = sum(b.clone(), c.clone());
-        let mut answers = Vec::new();
-        for (name, lhs, rhs) in [
-            (
-                "K addition, commutativity",
-                ab.clone(),
-                sum(b.clone(), a.clone()),
-            ),
-            (
-                "K addition, associativity",
-                sum(ab, c.clone()),
-                sum(a.clone(), bc.clone()),
-            ),
-        ] {
-            let mut p = Proof::new();
-            let guard = p.push(Rule::Assume(Formula::E(K, lhs)))?;
-            let root = p.push(Rule::AddReorder(guard, rhs))?;
-            answers.push((name, p, root));
+    mod addition {
+        use super::*;
+
+        const A: Slot = Slot(0, K);
+        const B: Slot = Slot(1, K);
+        const C: Slot = Slot(2, K);
+        const PARAM: Slot = Slot(3, K);
+        const ARG: Slot = Slot(4, K);
+        const HOLE: Slot = Slot(5, K);
+
+        fn eq(a: Term, b: Term) -> Formula {
+            Formula::Eq(K, a, b)
         }
+        fn defined(t: Term) -> Formula {
+            Formula::E(K, t)
+        }
+        fn imp(a: Formula, b: Formula) -> Formula {
+            Formula::Imp(Box::new(a), Box::new(b))
+        }
+        fn sides(p: &Proof, line: usize) -> Result<(Term, Term)> {
+            match p.conclusion(line)? {
+                Formula::Eq(K, a, b) => Ok((a.clone(), b.clone())),
+                _ => Err("expected a strict K equality".into()),
+            }
+        }
+        fn designated(p: &mut Proof, equality: usize, right: bool) -> Result<usize> {
+            let both = p.push(Rule::EqStrict(equality))?;
+            p.push(Rule::AndE(both, right))
+        }
+        fn operand(p: &mut Proof, guard: usize, right: bool) -> Result<usize> {
+            let children = p.push(Rule::Subterms(guard))?;
+            p.push(Rule::AndE(children, right))
+        }
+        fn rewrite(
+            p: &mut Proof,
+            equality: usize,
+            premise: usize,
+            context: Formula,
+        ) -> Result<usize> {
+            p.push(Rule::EqSubst {
+                equality,
+                premise,
+                hole: HOLE,
+                context,
+            })
+        }
+        fn reverse(p: &mut Proof, equality: usize) -> Result<usize> {
+            let (a, _) = sides(p, equality)?;
+            let e = designated(p, equality, false)?;
+            let identity = p.push(Rule::Refl(e))?;
+            rewrite(p, equality, identity, eq(Term::Var(HOLE), a))
+        }
+        fn trans(p: &mut Proof, first: usize, second: usize) -> Result<usize> {
+            let (a, _) = sides(p, first)?;
+            rewrite(p, second, first, eq(a, Term::Var(HOLE)))
+        }
+
+        // A path from an addition redex to its enclosing term. Each frame
+        // pays for extracting the redex's designation from the whole term.
+        enum Frame {
+            Succ,
+            Left(Term),
+            Right(Term),
+        }
+        struct Unfold {
+            frames: Vec<Frame>,
+            head: Term,
+            predecessor: Option<Term>,
+        }
+        impl Unfold {
+            fn next(t: &Term) -> Option<Self> {
+                match t {
+                    Term::Add(K, a, b) => match &**b {
+                        Term::Zero(K) => Some(Self {
+                            frames: vec![],
+                            head: (**a).clone(),
+                            predecessor: None,
+                        }),
+                        Term::Succ(K, n) => Some(Self {
+                            frames: vec![],
+                            head: (**a).clone(),
+                            predecessor: Some((**n).clone()),
+                        }),
+                        _ => Self::next(b)
+                            .map(|s| s.enclose(Frame::Right((**a).clone())))
+                            .or_else(|| {
+                                Self::next(a).map(|s| s.enclose(Frame::Left((**b).clone())))
+                            }),
+                    },
+                    Term::Succ(K, u) => Self::next(u).map(|s| s.enclose(Frame::Succ)),
+                    _ => None,
+                }
+            }
+
+            fn enclose(mut self, frame: Frame) -> Self {
+                self.frames.push(frame);
+                self
+            }
+            fn whole(&self, mut focus: Term) -> Term {
+                for frame in &self.frames {
+                    focus = match frame {
+                        Frame::Succ => succ(focus),
+                        Frame::Left(b) => sum(focus, b.clone()),
+                        Frame::Right(a) => sum(a.clone(), focus),
+                    };
+                }
+                focus
+            }
+            fn unfolded(&self) -> Term {
+                let value = match &self.predecessor {
+                    Some(n) => succ(sum(self.head.clone(), n.clone())),
+                    None => self.head.clone(),
+                };
+                self.whole(value)
+            }
+            // From start = whole(before), derive start = whole(after).
+            // A backwards fold also derives the designation of the new sum.
+            fn apply(&self, p: &mut Proof, chain: usize, backwards: bool) -> Result<usize> {
+                let mut e = designated(p, chain, true)?;
+                for frame in self.frames.iter().rev() {
+                    e = match frame {
+                        Frame::Succ => p.push(Rule::Subterms(e))?,
+                        Frame::Left(_) => operand(p, e, false)?,
+                        Frame::Right(_) => operand(p, e, true)?,
+                    };
+                }
+                let local = match (&self.predecessor, backwards) {
+                    (None, false) => {
+                        let a = operand(p, e, false)?;
+                        p.push(Rule::AddZero(a))?
+                    }
+                    (None, true) => p.push(Rule::AddZero(e))?,
+                    (Some(_), false) => p.push(Rule::AddSucc(e))?,
+                    (Some(_), true) => p.push(Rule::SuccAddR(e))?,
+                };
+                let equality = if backwards { reverse(p, local)? } else { local };
+                let (start, _) = sides(p, chain)?;
+                rewrite(p, equality, chain, eq(start, self.whole(Term::Var(HOLE))))
+            }
+        }
+
+        // Only the producer chooses a path to a common expression. Every
+        // unfolding and folding on that path is presented to the kernel.
+        fn path(mut t: Term) -> (Vec<Unfold>, Term) {
+            let mut steps = Vec::new();
+            while let Some(step) = Unfold::next(&t) {
+                t = step.unfolded();
+                steps.push(step);
+            }
+            (steps, t)
+        }
+        fn convert(p: &mut Proof, guard: usize, target: Term) -> Result<usize> {
+            let Formula::E(K, source) = p.conclusion(guard)? else {
+                return Err("conversion needs designation".into());
+            };
+            let (out, normal) = path(source.clone());
+            let (back, other) = path(target);
+            if normal != other {
+                return Err("Peano reductions have different endpoints".into());
+            }
+            let mut line = p.push(Rule::Refl(guard))?;
+            for step in out {
+                line = step.apply(p, line, false)?;
+            }
+            for step in back.iter().rev() {
+                line = step.apply(p, line, true)?;
+            }
+            Ok(line)
+        }
+
+        // Derive forall q (E(source(q)) -> lhs(q)=rhs(q)) for a finite
+        // numeral range. Other slots remain arbitrary throughout every case.
+        fn by_cases(
+            p: &mut Proof,
+            q: Slot,
+            lhs: Term,
+            rhs: Term,
+            guard_right: bool,
+            h: usize,
+        ) -> Result<usize> {
+            let (source, target) = if guard_right {
+                (&rhs, &lhs)
+            } else {
+                (&lhs, &rhs)
+            };
+            let mut cases = Vec::new();
+            for n in 0..=h {
+                let num = Term::num(K, n);
+                let guard = defined(source.subst(q, &num));
+                let given = p.push(Rule::Assume(guard.clone()))?;
+                let conversion = convert(p, given, target.subst(q, &num))?;
+                let result = if guard_right {
+                    reverse(p, conversion)?
+                } else {
+                    conversion
+                };
+                cases.push(p.push(Rule::ImpI(result, guard))?);
+            }
+            let body = imp(defined(source.clone()), eq(lhs, rhs));
+            p.push(Rule::Carnap(q, body, cases))
+        }
+
+        fn left_zero(p: &mut Proof, h: usize) -> Result<usize> {
+            let q = Term::Var(ARG);
+            by_cases(p, ARG, sum(Term::Zero(K), q.clone()), q, true, h)
+        }
+        fn left_successor(p: &mut Proof, h: usize, guard_right: bool) -> Result<usize> {
+            let (a, b) = (Term::Var(PARAM), Term::Var(ARG));
+            let lhs = sum(succ(a.clone()), b.clone());
+            let proof = by_cases(p, ARG, lhs, succ(sum(a, b)), guard_right, h)?;
+            p.push(Rule::AllI(PARAM, proof))
+        }
+        fn at(p: &mut Proof, universal: usize, x: Slot) -> Result<usize> {
+            let e = p.push(Rule::VarE(x))?;
+            p.push(Rule::AllE(universal, Term::Var(x), e))
+        }
+        // Specialize the previously proved left-successor law to (n,x).
+        fn successor_at(
+            p: &mut Proof,
+            lemma: usize,
+            n: Term,
+            en: usize,
+            x: Slot,
+            guard: usize,
+        ) -> Result<usize> {
+            let one = p.push(Rule::AllE(lemma, n, en))?;
+            let two = at(p, one, x)?;
+            p.push(Rule::MP(two, guard))
+        }
+        fn commutative(p: &mut Proof, h: usize) -> Result<usize> {
+            let a = Term::Var(A);
+            let zero = left_zero(p, h)?;
+            let step = left_successor(p, h, true)?;
+            let mut cases = Vec::new();
+            for i in 0..=h {
+                let n = Term::num(K, i);
+                let lhs = sum(a.clone(), n.clone());
+                let guard = defined(lhs.clone());
+                let g = p.push(Rule::Assume(guard.clone()))?;
+                let (first, swapped) = if let Some(&prev) = cases.last() {
+                    let pred = Term::num(K, i - 1);
+                    let unfold = p.push(Rule::AddSucc(g))?;
+                    let s_ab = designated(p, unfold, true)?;
+                    let ab = p.push(Rule::Subterms(s_ab))?;
+                    let ih = p.push(Rule::MP(prev, ab))?;
+                    let transported = rewrite(p, ih, unfold, eq(lhs, succ(Term::Var(HOLE))))?;
+                    let s_ba = designated(p, transported, true)?;
+                    let en = operand(p, g, true)?;
+                    let ep = p.push(Rule::Subterms(en))?;
+                    (transported, successor_at(p, step, pred, ep, A, s_ba)?)
+                } else {
+                    let ea = operand(p, g, false)?;
+                    let unfolded = p.push(Rule::AddZero(ea))?;
+                    let zero_a = at(p, zero, A)?;
+                    (unfolded, p.push(Rule::MP(zero_a, ea))?)
+                };
+                let back = reverse(p, swapped)?;
+                let done = trans(p, first, back)?;
+                cases.push(p.push(Rule::ImpI(done, guard))?);
+            }
+            let b = Term::Var(B);
+            let ab = sum(a.clone(), b.clone());
+            let body = imp(defined(ab.clone()), eq(ab, sum(b, a)));
+            p.push(Rule::Carnap(B, body, cases))
+        }
+
+        fn monotone(p: &mut Proof, h: usize) -> Result<usize> {
+            let (a, c) = (Term::Var(A), Term::Var(C));
+            let low = sum(a.clone(), c.clone());
+            let lemma = left_successor(p, h, false)?;
+            let mut cases = Vec::new();
+            for i in 0..=h {
+                let n = Term::num(K, i);
+                let upper = sum(n.clone(), c.clone());
+                let guard = defined(upper.clone());
+                let eg = p.push(Rule::Assume(guard.clone()))?;
+                let comparison = Formula::Le(K, a.clone(), n.clone());
+                let order = p.push(Rule::Assume(comparison.clone()))?;
+                let split = p.push(Rule::LeCases(order))?;
+                let endpoint = eq(a.clone(), n.clone());
+                let equal = if i == 0 {
+                    split
+                } else {
+                    p.push(Rule::Assume(endpoint.clone()))?
+                };
+                let backwards = reverse(p, equal)?;
+                let identity = p.push(Rule::LeRefl(eg))?;
+                let context = Formula::Le(K, sum(Term::Var(HOLE), c.clone()), upper.clone());
+                let equal_case = rewrite(p, backwards, identity, context)?;
+                let conclusion = if let Some(&prev) = cases.last() {
+                    let n1 = Term::num(K, i - 1);
+                    let smaller = Formula::Le(K, a.clone(), n1.clone());
+                    let small = p.push(Rule::Assume(smaller.clone()))?;
+                    let en = operand(p, eg, false)?;
+                    let ep = p.push(Rule::Subterms(en))?;
+                    let successor = successor_at(p, lemma, n1, ep, C, eg)?;
+                    let es = designated(p, successor, true)?;
+                    let eprev = p.push(Rule::Subterms(es))?;
+                    let ih = p.push(Rule::MP(prev, small))?;
+                    let ih = p.push(Rule::MP(ih, eprev))?;
+                    let higher = p.push(Rule::LeStep(ih, es))?;
+                    let fold = reverse(p, successor)?;
+                    let previous_case = rewrite(
+                        p,
+                        fold,
+                        higher,
+                        Formula::Le(K, low.clone(), Term::Var(HOLE)),
+                    )?;
+                    let left = p.push(Rule::ImpI(previous_case, smaller))?;
+                    let right = p.push(Rule::ImpI(equal_case, endpoint))?;
+                    p.push(Rule::OrE(split, left, right))?
+                } else {
+                    equal_case
+                };
+                let guarded = p.push(Rule::ImpI(conclusion, guard))?;
+                cases.push(p.push(Rule::ImpI(guarded, comparison))?);
+            }
+            let b = Term::Var(B);
+            let upper = sum(b.clone(), c);
+            let body = imp(
+                Formula::Le(K, a, b),
+                imp(defined(upper.clone()), Formula::Le(K, low, upper)),
+            );
+            p.push(Rule::Carnap(B, body, cases))
+        }
+
+        // Open the measured sequents at their actual slots and check the entire
+        // hypothesis list. This includes every specialization in their costs.
+        pub(super) fn run(base: usize, grade: usize) -> Result<()> {
+            let h = base + grade;
+            let (a, b, c) = (Term::Var(A), Term::Var(B), Term::Var(C));
+            let ab = sum(a.clone(), b.clone());
+            let bc = sum(b.clone(), c.clone());
+            enum Law {
+                LeftZero,
+                LeftSuccessor,
+                Commutativity,
+                Associativity,
+                Monotonicity,
+            }
+            for (law, label) in [
+                (Law::LeftZero, "left zero"),
+                (Law::LeftSuccessor, "left successor"),
+                (Law::Commutativity, "commutativity"),
+                (Law::Associativity, "associativity"),
+                (Law::Monotonicity, "monotonicity"),
+            ] {
+                let mut p = Proof::new();
+                let (instance, hyps, claim) = match law {
+                    Law::LeftZero => {
+                        let theorem = left_zero(&mut p, h)?;
+                        (
+                            at(&mut p, theorem, B)?,
+                            vec![defined(b.clone())],
+                            eq(sum(Term::Zero(K), b.clone()), b.clone()),
+                        )
+                    }
+                    Law::LeftSuccessor => {
+                        let theorem = left_successor(&mut p, h, false)?;
+                        let first = at(&mut p, theorem, A)?;
+                        let lhs = sum(succ(a.clone()), b.clone());
+                        (
+                            at(&mut p, first, B)?,
+                            vec![defined(lhs.clone())],
+                            eq(lhs, succ(ab.clone())),
+                        )
+                    }
+                    Law::Commutativity => {
+                        let theorem = commutative(&mut p, h)?;
+                        (
+                            at(&mut p, theorem, B)?,
+                            vec![defined(ab.clone())],
+                            eq(ab.clone(), sum(b.clone(), a.clone())),
+                        )
+                    }
+                    Law::Associativity => {
+                        let (lhs, rhs) = (sum(ab.clone(), c.clone()), sum(a.clone(), bc.clone()));
+                        let theorem = by_cases(&mut p, C, lhs.clone(), rhs.clone(), false, h)?;
+                        (
+                            at(&mut p, theorem, C)?,
+                            vec![defined(lhs.clone())],
+                            eq(lhs, rhs),
+                        )
+                    }
+                    Law::Monotonicity => {
+                        let theorem = monotone(&mut p, h)?;
+                        (
+                            at(&mut p, theorem, B)?,
+                            vec![Formula::Le(K, a.clone(), b.clone()), defined(bc.clone())],
+                            Formula::Le(K, sum(a.clone(), c.clone()), bc.clone()),
+                        )
+                    }
+                };
+                let mut root = instance;
+                for hyp in &hyps {
+                    let given = p.push(Rule::Assume(hyp.clone()))?;
+                    root = p.push(Rule::MP(root, given))?;
+                }
+                let inputs: Weights = claim.free().into_iter().map(|x| (x, grade)).collect();
+                let checked = costs(
+                    &format!("K_{grade} addition, {label}"),
+                    &p,
+                    root,
+                    &inputs,
+                    base,
+                    h,
+                )?;
+                if checked.max_w != grade {
+                    return Err(format!("{label} needs an unexpected witness grade"));
+                }
+                if checked.ground_lines != 0 {
+                    return Err(format!("{label} used a Ground oracle"));
+                }
+                if p.conclusion(root)? != &claim || checked.hypotheses != hyps {
+                    return Err(format!("incorrect sequent for {label}"));
+                }
+                // The same range can sit at a positive grade. Only the free
+                // input slots receive floors; specialization constrains the rest.
+                if grade == 0 && h >= 1 {
+                    let w: Weights = claim.free().into_iter().map(|x| (x, 1)).collect();
+                    let shifted = p.check(root, &stage(h - 1, h)?, &w)?;
+                    if shifted.max_w != 1 || shifted.arrows != checked.arrows {
+                        return Err(format!("incorrect grade shift for {label}"));
+                    }
+                }
+            }
+            Ok(())
+        }
+    }
+
+    fn witness_equal_to(witness: Slot, value: Term) -> Formula {
+        Formula::Ex(witness, Box::new(Formula::Eq(K, Term::Var(witness), value)))
+    }
+
+    fn chained_successors(k: usize) -> Result<(Proof, usize)> {
+        let x0 = Slot(0, K);
         let mut p = Proof::new();
-        let lower = sum(a.clone(), c);
-        let order = p.push(Rule::Assume(Formula::Le(K, a, b)))?;
-        let upper_guard = p.push(Rule::Assume(Formula::E(K, bc)))?;
-        let root = p.push(Rule::SumLe {
-            orders: vec![order],
-            guard: upper_guard,
-            lower,
-        })?;
-        answers.push(("K addition, monotonicity", p, root));
-        Ok(answers)
+        let mut previous = x0;
+        let mut iterated = Term::Var(x0);
+        let mut path = None;
+        for j in 1..=k {
+            let (input, output) = (Slot(2 * j - 1, K), Slot(2 * j, K));
+            let theorem = successor_copy(&mut p, input, output)?;
+            let guard = p.push(Rule::VarE(previous))?;
+            let next = p.push(Rule::AllE(theorem, Term::Var(previous), guard))?;
+            path = Some(match path {
+                None => next,
+                Some(prefix) => {
+                    // In the existential case x_{j-1} = S^{j-1} x_0,
+                    // transport the next existential along that equality.
+                    let case = p.push(Rule::Assume(Formula::Eq(
+                        K,
+                        Term::Var(previous),
+                        iterated.clone(),
+                    )))?;
+                    let transported = p.push(Rule::EqSubst {
+                        equality: case,
+                        premise: next,
+                        hole: input,
+                        context: witness_equal_to(output, succ(Term::Var(input))),
+                    })?;
+                    p.push(Rule::ExE(prefix, previous, transported))?
+                }
+            });
+            previous = output;
+            iterated = succ(iterated);
+        }
+        let root = p.push(Rule::AllI(x0, path.ok_or("empty successor chain")?))?;
+        let theorem = Formula::All(x0, Box::new(witness_equal_to(previous, iterated.clone())));
+        if p.conclusion(root)? != &theorem
+            || !p.arrow_text(root)?.contains_composite(previous, &iterated)
+        {
+            return Err("successor chain lost its iterated witness".into());
+        }
+        Ok((p, root))
+    }
+
+    fn parallel_successors(k: usize) -> Result<(Proof, usize)> {
+        let (x0, input, output) = (Slot(0, K), Slot(1, K), Slot(2, K));
+        let mut p = Proof::new();
+        let theorem = successor_copy(&mut p, input, output)?;
+        let guard = p.push(Rule::VarE(x0))?;
+        let mut conjunction = None;
+        for _ in 0..k {
+            let next = p.push(Rule::AllE(theorem, Term::Var(x0), guard))?;
+            conjunction = Some(match conjunction {
+                None => next,
+                Some(prefix) => p.push(Rule::AndI(prefix, next))?,
+            });
+        }
+        let root = p.push(Rule::AllI(
+            x0,
+            conjunction.ok_or("empty parallel conjunction")?,
+        ))?;
+        let claim = witness_equal_to(output, succ(Term::Var(x0)));
+        let body = (1..k).fold(claim.clone(), |a, _| and(a, claim.clone()));
+        let arrows = p.arrow_text(root)?;
+        if p.conclusion(root)? != &Formula::All(x0, Box::new(body))
+            || arrows.generator_multiplicity(input, &Term::Var(x0)) != Nat::from(k)
+            || arrows.generator_multiplicity(output, &succ(Term::Var(input))) != Nat::from(k)
+        {
+            return Err("parallel proof lost a conjunct or a substitution occurrence".into());
+        }
+        Ok((p, root))
+    }
+
+    fn successor_costs() -> Result<()> {
+        let base = 3;
+        println!("Successor proofs at base {base}. The horizon column is the minimum M_K.");
+        println!(" k | chain lines arrows max-w horizon | parallel lines arrows max-w horizon");
+        for k in [1, 2, 4, 8] {
+            let (chain, root) = chained_successors(k)?;
+            let (seq, minimum) = measure(
+                &format!("successor chain k={k}"),
+                &chain,
+                root,
+                &Weights::new(),
+                base,
+                base + k,
+            )?;
+            if !seq.hypotheses.is_empty()
+                || minimum != k
+                || seq.lines != 9 * k - 2
+                || seq.max_w != k
+                || seq.arrows != Nat::from(2 * k)
+            {
+                return Err("unexpected successor chain cost".into());
+            }
+            for j in 1..=k {
+                if seq.weights.get(&Slot(2 * j - 1, K)) != Some(&(j - 1))
+                    || seq.weights.get(&Slot(2 * j, K)) != Some(&j)
+                {
+                    return Err("successor chain has incorrect intermediate grades".into());
+                }
+            }
+            let (parallel, root) = parallel_successors(k)?;
+            let (par, minimum) = measure(
+                &format!("parallel successors k={k}"),
+                &parallel,
+                root,
+                &Weights::new(),
+                base,
+                base + 1,
+            )?;
+            if !par.hypotheses.is_empty()
+                || minimum != 1
+                || par.lines != 2 * k + 5
+                || par.max_w != 1
+                || par.arrows != Nat::from(2 * k)
+            {
+                return Err("unexpected parallel successor cost".into());
+            }
+            println!(
+                "{k:2} | {:11} {:>6} {:5} {:7} | {:14} {:>6} {:5} {:7}",
+                seq.lines,
+                seq.arrows.to_string(),
+                seq.max_w,
+                base + k,
+                par.lines,
+                par.arrows.to_string(),
+                par.max_w,
+                base + 1
+            );
+        }
+        Ok(())
     }
 
     fn parity(base: usize, grade: usize) -> Result<(Proof, usize, Weights)> {
@@ -961,14 +1487,14 @@ mod positive {
         )
     }
 
-    fn costs(
+    fn measure(
         label: &str,
         p: &Proof,
         root: usize,
         weights: &Weights,
         base: usize,
         sufficient: usize,
-    ) -> Result<Checked> {
+    ) -> Result<(Checked, usize)> {
         // Exhaust all smaller permissible K horizons, keeping the certificate,
         // base, explicit grades, theta and both long horizons fixed.
         let checked = p.check(root, &stage(base, sufficient)?, weights)?;
@@ -986,15 +1512,28 @@ mod positive {
                 }
             }
         }
+        Ok((checked, minimum))
+    }
+
+    fn costs(
+        label: &str,
+        p: &Proof,
+        root: usize,
+        weights: &Weights,
+        base: usize,
+        sufficient: usize,
+    ) -> Result<Checked> {
+        let (checked, minimum) = measure(label, p, root, weights, base, sufficient)?;
         println!(
-            "{label}: {} lines, max w = {}, minimum M_K = {} at base {} ({} over all bases)",
-            checked.lines, checked.max_w, sufficient, base, minimum
+            "{label}: {} lines, arrows = {}, max w = {}, minimum M_K = {} at base {} ({} over all bases)",
+            checked.lines, checked.arrows, checked.max_w, sufficient, base, minimum
         );
         Ok(checked)
     }
 
     pub(super) fn run() -> Result<()> {
         println!("C. Graded arithmetic");
+        successor_costs()?;
         let (p, root, weights) = isles()?;
         let checked = costs("Isles 4, two successors", &p, root, &weights, 3, 5)?;
         let (x, y, v) = (Slot(0, K), Slot(1, K), Slot(3, K));
@@ -1015,9 +1554,10 @@ mod positive {
                 return Err("unexpected Isles slot weight".into());
             }
         }
-        for (name, p, root) in addition()? {
-            costs(name, &p, root, &Weights::new(), 3, 3)?;
-        }
+        addition::run(3, 0)?;
+        println!("The same five addition proofs also check at base 2, max w = 1, horizon 3, with zero Ground lines.");
+        // At M_K=4, addition itself fails the unit-growth test on arrows.
+        addition::run(3, 1)?;
         let (p, root, weights) = parity(4, 4)?;
         costs("parity on K_4", &p, root, &weights, 4, 8)?;
         let (p, root) = cross(11)?;
@@ -1119,6 +1659,94 @@ mod teeth {
             "missing AllE countermodel",
         )?;
         println!("teeth AllE: {message}. In K=[0,3], every variable designates and S(3) does not. ExI rejects the same false guard.");
+        Ok(())
+    }
+
+    // Check the open local Peano sequents throughout the source range,
+    // including points where a constructor's result would exceed the cap.
+    fn peano_boundaries() -> Result<()> {
+        for sort in [K, N] {
+            let (x, y) = (Slot(0, sort), Slot(1, sort));
+            let (a, b) = (Term::Var(x), Term::Var(y));
+            let sb = Term::Succ(sort, Box::new(b.clone()));
+            let ab = Term::Add(sort, Box::new(a.clone()), Box::new(b.clone()));
+            let lhs = Term::Add(sort, Box::new(a.clone()), Box::new(sb.clone()));
+            let rhs = Term::Succ(sort, Box::new(ab.clone()));
+            let mut p = Proof::new();
+            let ea = p.push(Rule::VarE(x))?;
+            let zero = p.push(Rule::AddZero(ea))?;
+            let el = p.push(Rule::Assume(Formula::E(sort, lhs.clone())))?;
+            let er = p.push(Rule::Assume(Formula::E(sort, rhs.clone())))?;
+            let forward = p.push(Rule::AddSucc(el))?;
+            let backward = p.push(Rule::SuccAddR(er))?;
+            let reflexive = p.push(Rule::LeRefl(ea))?;
+            let ord = p.push(Rule::Assume(Formula::Le(sort, a.clone(), b)))?;
+            let es = p.push(Rule::Assume(Formula::E(sort, sb.clone())))?;
+            let step = p.push(Rule::LeStep(ord, es))?;
+            let up_to_succ = p.push(Rule::Assume(Formula::Le(sort, a.clone(), sb)))?;
+            let cases = p.push(Rule::LeCases(up_to_succ))?;
+            let below_zero = p.push(Rule::Assume(Formula::Le(sort, a, Term::Zero(sort))))?;
+            let base_case = p.push(Rule::LeCases(below_zero))?;
+            let equation = Formula::Eq(sort, lhs, rhs);
+            require(
+                p.conclusion(forward)? == &equation && p.conclusion(backward)? == &equation,
+                "successor recursion changed its defining equation",
+            )?;
+            let mut root = zero;
+            for line in [forward, backward, reflexive, step, cases, base_case] {
+                root = p.push(Rule::AndI(root, line))?;
+            }
+            for cap in [0, 3] {
+                for base in [None, Some(cap)] {
+                    let m = Model::new(
+                        Poset::chain(2),
+                        vec![Nat::from(cap), Nat::from(cap + 1)],
+                        Nat::from(cap + 1),
+                        base,
+                    )?;
+                    p.check(root, &m, &Weights::new())?;
+                    require(
+                        !m.valid(&[Formula::E(sort, ab.clone())], &equation, &Weights::new())?,
+                        "the weaker E(a+b) guard failed to expose the endpoint",
+                    )?;
+                }
+            }
+            rejected(p.push(Rule::LeStep(ord, ea)), "LeStep needs")?;
+        }
+        Ok(())
+    }
+
+    fn ground_escape() -> Result<()> {
+        let m = stage(Some(0), 1)?;
+        let x = Slot(0, K);
+        let zero = Term::Zero(K);
+        let one = succ(zero.clone());
+        let floors = Weights::from([(x, 0)]);
+        let mut p = Proof::new();
+
+        let only_case = p.push(Rule::Ground(Formula::Eq(K, zero.clone(), zero.clone())))?;
+        let body = Formula::Eq(K, Term::Var(x), zero.clone());
+        let all = p.push(Rule::Carnap(x, body, vec![only_case]))?;
+        let small = p.check(all, &m, &floors)?;
+        let guard = p.push(Rule::Ground(Formula::E(K, one.clone())))?;
+        p.check(guard, &m, &floors)?;
+        let bad = p.push(Rule::AllE(all, one.clone(), guard))?;
+        let lifted = p.arrow_text(bad)?.discharge(&m, &floors)?;
+        let env = Env::new();
+        require(
+            small.lines == 2
+                && small.max_w == 0
+                && lifted.weights.get(&x) == Some(&1)
+                && p.conclusion(bad)? == &Formula::Eq(K, one, zero)
+                && !m.holds(p.conclusion(all)?, &lifted.weights, &env)?
+                && !m.holds(p.conclusion(bad)?, &floors, &env)?,
+            "closed witness failed to lift the universal's range",
+        )?;
+        let message = rejected(
+            p.check(bad, &m, &floors),
+            "Carnap list does not cover the final range",
+        )?;
+        println!("teeth groundEscape: {message}. S(0) designates at cap 1; the closed arrow lifts x from grade 0 to 1 and exposes the missing case x=1.");
         Ok(())
     }
 
@@ -1343,6 +1971,8 @@ mod teeth {
 
     pub(super) fn run() -> Result<()> {
         guards()?;
+        ground_escape()?;
+        peano_boundaries()?;
         degree()?;
         contraction()?;
         extension()?;

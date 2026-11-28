@@ -40,20 +40,44 @@ For a graded witness write $F_r(y)=\exists k^r(\iota k=y)$. Successor now gives 
 
 ## C. Arithmetic with grades
 
-A line is a reachable rule instance in the proof DAG. The last two columns minimize $M_K$ for the displayed certificate, first at the displayed base and then also varying the base. In both searches the input grades and long-series horizons stay fixed.
+Lines count reachable rule instances in the proof DAG. Arrows count generator occurrences with multiplicity at the root, so reusing a proof line can reuse its entire arrow text. The last two columns minimize $M_K$ for the same certificate, first at the displayed base and then also varying the base. The proof lengths below are measured upper bounds.
 
-| Judgement | Lines | $m$ | $\max w$ | Min $M_K$ at $m$ | Min $M_K$ over bases |
-|---|---:|---:|---:|---:|---:|
-| Isles Example 4, two successors | 21 | 3 | 2 | 5 | 2 |
-| Commutativity of a defined sum | 2 | 3 | 0 | 3 | 0 |
-| Reassociation of a defined triple sum | 2 | 3 | 0 | 3 | 0 |
-| Monotonicity with a defined upper sum | 3 | 3 | 0 | 3 | 0 |
-| Even or odd on $K_4=[0,8]$ | 37 | 4 | 4 | 8 | 8 |
-| Power, strict increase, two-level tower | 61 | 11 | 0 | 11 | 11 |
+| Judgement | Lines | Arrows | $m$ | $\max w$ | Min $M_K$ at $m$ | Min $M_K$ over bases |
+|---|---:|---:|---:|---:|---:|---:|
+| Isles Example 4, two successors | 21 | 6 | 3 | 2 | 5 | 2 |
+| Even or odd on $K_4=[0,8]$ | 37 | 9 | 4 | 4 | 8 | 8 |
+| Power, strict increase, two-level tower | 61 | 0 | 11 | 0 | 11 | 11 |
 
 **Two successors.** Two separately bound copies of successor existence supply $y\to Sx$ and $v\to Sw$. Applying the second at the first witness gives $w\to y$. Two existential eliminations discharge their case hypotheses. The result is $\forall x^0\exists y^1\exists v^2(y=Sx\land v=Sy)$ with weights $(0,1,1,2)$ on $(x,y,w,v)$. At input 3 the witnesses must be 4 and 5. Isles also studies a one-stroke ceiling that would reject precisely this composition. [Isles 1981, Example 4](sources/21-isles-1981.md)
 
-**Addition.** From $E(a+b)$ derive $a+b=b+a$. From $E((a+b)+c)$ derive $(a+b)+c=a+(b+c)$. The conversion compares multisets of additive leaves. All leaves designate by strictness, and nonnegativity bounds every intermediate sum by the designated total. For $a\le b,E(b+c)\vdash a+c\le b+c$, the order certificate cancels leaves in $(b+c)+a=(a+c)+b$ in the metatheoretic integers. Thus the proposed lower sum fits whenever the upper one fits. These certificates work on every initial segment and introduce no substitution arrows.
+**Sequential and parallel reuse.** Start each proof with an input $x_0$ at grade zero and use $k$ instances of graded successor. Each instance contributes one AllE and one ExI arrow. The chain proves $\forall x_0\exists x_k\,(x_k=S^k x_0)$. Each fresh successor consumes the previous witness, and EqSubst transports its existential along the preceding equation. The parallel proof instantiates one shared theorem $k$ times at $x_0$ and conjoins the $k$ existential claims. The table uses $m=3$.
+
+| $k$ | Arrows in each | Chain lines | Chain $\max w$ | Chain min $M_K$ | Parallel lines | Parallel $\max w$ | Parallel min $M_K$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 2 | 7 | 1 | 4 | 7 | 1 | 4 |
+| 2 | 4 | 16 | 2 | 5 | 9 | 1 | 4 |
+| 4 | 8 | 34 | 4 | 7 | 13 | 1 | 4 |
+| 8 | 16 | 70 | 8 | 11 | 21 | 1 | 4 |
+
+The chain has $9k-2$ lines. Its $k$ strict dependencies force witness grades $1,\ldots,k$, and the top input $m$ requires $m+k$. The parallel family has $2k+5$ lines. All output witnesses can use grade 1 and the same endpoint $m+1$. Design 1 charges proof-stream bytes for additional rule records in either construction. MSPT also records every substitution, while its required horizon measures the longest dependent succession. [Design 1](DESIGNS.md)
+
+**Partial Peano arithmetic.** The primitive addition equations are $a+0=a$ from $E(a)$ and $a+S(b)=S(a+b)$ from designation of either side. In an initial segment either guard implies that both operands designate and $a+b+1$ fits. Strict equality therefore supplies designation of the opposite side. The guard $E(a+b)$ alone fails at $a=M_K,b=0$. The local order rules introduce $a\le a$ from $E(a)$ and extend $a\le b$ to $a\le S(b)$ given $E(S(b))$. Their elimination rule reads $a\le0$ as $a=0$, and splits $a\le S(b)$ into $a\le b$ or $a=S(b)$. The split follows from discreteness at the upper endpoint. Monotonicity uses it to reason from its order hypothesis.
+
+Holding $m=3$ fixed gives the following costs. On $K_0=[0,3]$ every row has $\max w=0$ and minimum $M_K=3$. On $K_1=[0,4]$ every row has $\max w=1$ and minimum $M_K=4$. Those minima also hold when varying the base with the certificate and input grades fixed. At horizon 4 addition already violates the unit-growth condition for arrow constructors at $(2,2)$.
+
+| Checked sequent | $K_0$ lines | $K_0$ arrows | $K_1$ lines | $K_1$ arrows |
+|---|---:|---:|---:|---:|
+| $E(b)\vdash 0+b=b$ | 123 | 1 | 180 | 1 |
+| $E(S(a)+b)\vdash S(a)+b=S(a+b)$ | 178 | 2 | 268 | 2 |
+| $E(a+b)\vdash a+b=b+a$ | 391 | 153 | 564 | 475 |
+| $E((a+b)+c)\vdash(a+b)+c=a+(b+c)$ | 237 | 1 | 370 | 1 |
+| $a\le b, E(b+c)\vdash a+c\le b+c$ | 292 | 49 | 416 | 81 |
+
+All five addition certificates have **zero Ground lines**, checked on the reachable DAG. For left zero, left successor and reassociation, Carnap varies one slot over the input range. The proof generator unfolds the right-hand numeral one Peano equation at a time. Subterms extracts the guard inside the enclosing expression and EqSubst transports the strict equality through that expression. Folding the other side from the common expression constructs its designation. For instance, at $c=2$ both sides of associativity reduce to $S(S(a+b))$ with $a,b$ still free.
+
+Commutativity uses the left-zero lemma in its base case. Given $E(a+S(n))$, the recursion equation supplies $E(a+n)$ for the preceding case. Substitution changes $S(a+n)$ to $S(n+a)$, and the already proved left-successor equation folds this to $S(n)+a$. Monotonicity takes Carnap cases in the upper endpoint $b$. At $b=S(n)$ the equality branch follows by reflexivity and substitution. In the $a\le n$ branch, the left-successor lemma extracts $E(n+c)$ and $E(S(n+c))$ from $E(S(n)+c)$. The preceding case gives $a+c\le n+c$, then LeStep and substitution give $a+c\le S(n)+c$.
+
+Checking the four-case certificates with $m=2$ and input grade 1 gives the same lines, arrow counts and minimum horizon, now with $\max w=1$. The successor equations consume headroom supplied by their guards. Carnap pays for the number of cases and specialization pays for the arithmetic lemmas.
 
 **Parity.** Even means $\exists q\,(x=q+q)$ and odd means $\exists q\,(x=S(q+q))$. Each input $n=0,\ldots,8$ uses a computed equality, designation of $\lfloor n/2\rfloor$, guarded ExI and disjunction introduction. One Carnap rule joins the nine cases. All quotient witnesses fit $[0,4]$. The same construction at horizon $h$ takes $4(h+1)+1$ lines when the quotient range includes $\lfloor h/2\rfloor$.
 
@@ -63,4 +87,6 @@ A line is a reachable rule instance in the proof DAG. The last two columns minim
 
 Strict admits a single ordinary finite model with partial successor and shortness. Graded admits a common finite model for the lines of each admissible deduction. Fix the final grades, choose $m+W\le M_K<\theta$, allow room for the designated operations, and check every finite presentation at its assigned range. Under these conditions, guarded substitution preserves truth by substitution of a designated in-range value. Semi-closure composes, MP preserves truth in the joined assignment, and finite Carnap exhausts its domain. A closed absurdity cannot pass. With fixed numerical $\theta$, wdc alone gives **no** bound $m+W<\theta$. A chain of $\theta$ successor arrows is acyclic and consumes all that headroom. Uniform shortness at every unrestricted grade with total inclusion would therefore be false. This finite-model argument establishes consistency for the stated horizons and makes no finite-model completeness claim for LPT.
 
-The four executable mutations isolate different obligations. Unguarded AllE loses designation at $S_K3$. A unit-cost $K$ power sends 2 to 4 beyond the allowed next index 3. At a real MP, retaining only one right-hand side for a slot erases a distinct dependency and would generalize successor to its own finite range. Merely deduplicating identical arrows would change accounting while preserving the cycle's support. Finally $\forall x^0(x\le1)$ holds on $[0,1]$ and its unrestricted extension fails at 2. The root rejects reuse of the two-case Carnap proof on the enlarged range. [1981, pp. 302–306](sources/06-yessenin-volpin-1981.md)
+The executable checks five failures. Unguarded AllE loses designation at $S_K3$. A unit-cost $K$ power sends 2 to 4 beyond the allowed next index 3. At a real MP, retaining only one right-hand side for a slot erases a distinct dependency and would generalize successor to its own finite range. Deduplicating identical arrows changes accounting while preserving the cycle's support. Unrestricted range extension fails when $\forall x^0(x\le1)$ on $[0,1]$ is extended to include 2. [1981, pp. 302–306](sources/06-yessenin-volpin-1981.md)
+
+**Closed-witness escape.** Set $m=0$, $M_K=1$. A ground proof of $0=0$ and a one-case Carnap rule prove $\forall x^0(x=0)$, and $S(0)$ designates in the ambient model. AllE at $S(0)$ records $x\to S(0)$ with no variable dependency. The witness value 1 forces $w(x)\ge1$. Rechecking the original universal at this grade rejects its case list on line 2 because $x=1$ is missing. Ignoring the closed arrow would give the false conclusion $S(0)=0$ from two individually valid premises.
