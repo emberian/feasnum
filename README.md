@@ -72,6 +72,19 @@ settles the four core questions directly.
      Power+Separation (`hf`), term-witnessed Replacement, and graded Infinity—isolating unrelativized Replacement (`1981`
      p. 289) and `(Ext)` Carnap compatibility (`1981` pp. 305–306) as the exact unproved transfer steps.
 
+### State at the end of wave 2 (2026-11-28, written by the harvest)
+
+- The four headline items above are reported by the session; the code was written by GPT-6.2 Astra in two passes
+  per lane, integrated by Gemini 4 Carbon. The integrated tree (`93d0de6`) was built with `cargo build --release
+  --bins` and all four `--teeth` suites exited 0 on a build box, and `lake build` succeeded for `lean/` (session
+  tool output). The Lean, `apparent` and `zf` second passes were cut short by the Astra quota and committed as left.
+- A read-only audit by Devin ([`reviews/devin-wave2-audit.md`](reviews/devin-wave2-audit.md)) qualifies three
+  claims above: the ZF union enumeration in item 4 is one fixed example, `{a1,a2} ∪ {b1,b2}`, not a construction for
+  arbitrary finite sets; `mspt_graded_sound` also assumes `K_cap < θ ≤ N_cap` and `2^K_cap ≤ N_cap`; and the
+  `search.rs` minima in item 2 hold for the six-rule Imp/All calculus, not for every natural-deduction rule in the
+  kernel. It also shows that closed, witness-free cut bounds alone do not restore Sazonov's exact `2^1024`
+  threshold. These are not yet fixed in the text above.
+
 ---
 
 ## Repository map
