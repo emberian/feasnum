@@ -1,4 +1,4 @@
-> **Attribution:** `FEAS_0` axiomatization, normal natural-deduction + cut-free LK derivations of Sazonov 1995 Facts 3, 4, and 5, and `Q4a`–`Q4e` analysis by **Grok**, Wave 1 (2026-11-28). Companion checker and derivations: [`sazonov/`](sazonov/).
+> **Attribution:** `FEAS_0` axiomatization, normal natural-deduction + cut-free LK derivations of Sazonov 1995 Facts 3, 4, and 5, and `Q4a`–`Q4d` analysis by **Grok**, Wave 1 (2026-11-28). §7 (`Q4e`) was rewritten in Wave 2: Grok’s original §7 claimed the leaf threshold survives `Δ_0` cuts, which the derivations of **GPT-6.2 Astra** ([`sazonov/bounded_cuts.py`](sazonov/bounded_cuts.py)) and **Devin** ([`devin-wave2-audit.md`](devin-wave2-audit.md); scripted and extended to the square-root family in [`sazonov/closed_bound_cut.py`](sazonov/closed_bound_cut.py) by **Claude**) refute. Companion checker and derivations: [`sazonov/`](sazonov/).
 
 # Sazonov 1995: FEAS₀, Fact 3, and the normal-term bounds
 
@@ -277,20 +277,56 @@ The converse direction, postponed in the paper, is the splitting. In a normal de
 
 ## 7. Q4e. Bounded cuts and bounded induction
 
-Section 6 proposes a liberalisation: a failure of normality, or a cut formula, may contain only bounded quantifiers, and a bounded induction axiom may be added. The question is what becomes of the Main Axiom’s bound.
+Section 6 of the paper proposes a liberalisation: a failure of normality, or a cut formula, may contain only bounded quantifiers, and a bounded induction axiom may be added. The question is what becomes of the Main Axiom’s bound. The paper motivates the proposal by a bound that “will be never abbreviated in a proof” and then states it for formulas with bounded quantifiers. Those are two different conditions. Bounded-quantifier syntax does not preserve the 2^{1024} threshold. Neither do closed bounds. Both failures are checked derivations.
 
-The language is still {0, 1, +, ⌊log₂⌋}. There is no multiplication symbol. In this language val(t) ≤ λ(t) for every closed term. A quantifier bounded by t ranges over values at most val(t). Substituting a numeral m ≤ val(t) for the bound variable produces a term of size O(m), which is O(λ(t)). Bounded induction on a Δ₀ formula, up to a bound t, stays inside the numbers ≤ val(t).
+The language is still {0, 1, +, ⌊log₂⌋}. For a closed term, val(t) ≤ λ(t). For an open term the value depends on the assignment and is not bounded by the leaf count: a+a has two leaves and twice the value of a.
 
-Suppose a proof of ⊥ is allowed to use Δ₀ cuts and bounded induction, in addition to FEAS. If every closed term in the proof had value less than 2^{1024}, then every closed instance of the Main Axiom would be true in ℕ, every FEAS₀ instance would be true, and every Δ₀ induction step would preserve truth in ℕ. The end-formula ⊥ would be true. That is impossible. So some term of value at least 2^{1024} still occurs.
+**Bounds that mention an earlier eigenvariable: λ = 1026 suffices.** Take “bounded existential” to mean ∃v (v ≤ t ∧ B) with v not free in t and B quantifier-free or again of that form. This is ordinary Δ₀ syntax; the test v ∉ FV(t) rules out only self-reference. Write Q_i(v) for v ≠ 0 ∧ ν(i) ≤ ⌊log₂⌋ v. From Q_i(a), DOUB and NZ_DBL prove Q_{i+1}(a+a), and LE_REFL gives a+a ≤ a+a, so ∃v (v ≤ a+a ∧ Q_{i+1}(v)) is introduced at the witness a+a and at once eliminated at a fresh eigenvariable, which takes the place of a. Starting from the closed witness 1 and repeating 1,024 times gives ν(1024) ≤ ⌊log₂⌋ w for an eigenvariable w, and the Main Axiom at w is contradicted exactly as in §4. `sazonov/bounded_cuts.py` (GPT-6.2 Astra) builds this derivation and `feaslib.check_nd` accepts it:
 
-The leaf-count threshold is therefore unchanged: λ ≥ 2^{1024}. The cut-free derivation of §4 shows that the bound is tight, so allowing Δ₀ cuts does not force the constant 10 in the Main Axiom to be replaced by a smaller constant, and it does not make a smaller leaf count sufficient. The AST and parenthesised lower bounds for an arbitrary term of that value are α ≥ 2^{1025}−1 and π ≥ 4·2^{1024}−3, achieved by u(1024) itself. The cut-free proof writes two further logarithms and meets the slightly larger 2^{1025}+1 and 4·2^{1024}+3. A bounded cut does not undercut the leaf bound.
+| | |
+|---|---:|
+| end formula | closed ⊥ from FEAS₀ + MAIN |
+| DAG nodes | 16,505 |
+| detours on a bounded existential | 1,024 |
+| other detours | 1, on a quantifier-free conjunction |
+| largest term, λ / α / π | 1026 / 2051 / 4101 |
 
-The situation changes if a multiplication symbol is added. Parikh’s Theorem 4.4, for the theory PB which is IΔ₀, says that a provable statement ∀x∃y A(x, y) with A bounded is witnessed by y < x^k+k for some fixed k. In a language with ·, iterated multiplication builds a term of value 2^{1024} whose leaf count is on the order of the number of multiplications, not on the order of the value. A unary squaring symbol shortens that term again. This is why the polynomial theory POL in the same section uses a triple logarithm, ∀y (⌊log₂⌋⌊log₂⌋⌊log₂⌋ y < 10), and why it forbids a function symbol for x ↦ x² even though the term x·x is legal. FEAS has neither · nor squaring. Under Δ₀ cuts and bounded induction the Main Axiom keeps the constant 10, and a normal or Δ₀-cut proof of ⊥ still requires a term of 2^{1024} leaves.
+The largest term is not produced by the cuts. Every cut term a+a has two leaves. The maximum is ν(512)+ν(512), inside the lemma ν(10) ≤ ⌊log₂⌋ ν(1024) that §4 and Fact 5 also use. So with syntactically bounded cuts the Main Axiom is refuted with no term larger than those of Fact 5. 1,026 is the size of this derivation’s largest term, not a minimum.
+
+**Closed bounds: one cut reaches the square root.** Requiring every cut bound to be a closed term of the original language, written out in full, does not restore the threshold either. Let h = 1024 and 1 ≤ d ≤ h. Derive Q_{h−d}(u(h−d)) without cuts, as in §4. Introduce ∃w (w ≤ u(h−d) ∧ Q_{h−d}(w)) and eliminate it at the eigenvariable w. Double w itself d times: D_0 = w, D_{j+1} = D_j + D_j, so D_d has 2^d leaves, all of them w, and DOUB d times gives ν(h) ≤ ⌊log₂⌋ D_d. The Main Axiom is instantiated at D_d. The derivation has one detour, its bound u(h−d) is closed, and its largest term has max(2^{h−d}, 2^d) leaves:
+
+- d = 1: 2^{1023} leaves, half the cut-free threshold. This is the construction in `reviews/devin-wave2-audit.md`.
+- d = 512: 2^{512} leaves, the square root of the cut-free threshold.
+
+`sazonov/closed_bound_cut.py` builds this family for the Main Axiom with cutoff c in place of 10 (so h = 2^c and the cut-free threshold is 2^h leaves, which `prove_feas_bot(c)` attains), checks each derivation with `check_nd`, checks every axiom against the pinned list, and checks that there is exactly one detour and that its bound has no free variable:
+
+| cutoff c | d | DAG nodes | bound | largest term λ / α / π | cut-free threshold λ | λ after substituting the witness for w |
+|---:|---:|---:|---|---:|---:|---:|
+| 2 | 1 | 83 | u(3) | 8 / 16 / 32 | 16 | 16 |
+| 3 | 1 | 123 | u(7) | 128 / 256 / 512 | 256 | 256 |
+| 4 | 1 | 199 | u(15) | 32,768 / 65,536 / 131,072 | 65,536 | 65,536 |
+| 3 | 4 | 124 | u(4) | 16 / 33 / 67 | 256 | 256 |
+| 4 | 8 | 200 | u(8) | 256 / 513 / 1,027 | 65,536 | 65,536 |
+| 5 | 16 | 348 | u(16) | 65,536 / 131,073 / 262,147 | 4,294,967,296 | 4,294,967,296 |
+
+The cutoff-10 instance is this schema at c = 10 and was not executed: `feaslib.subst_term` walks terms as trees, and the smallest largest-term this family reaches there has 2^{512} leaves. The family’s minimum is the square root because a term with ℓ leaves over an eigenvariable of value at most V has value at most ℓ·V. No lower bound for derivations with closed-bound cuts is proved here, for this family or in general.
+
+**What restores 2^{1024}.** The last column is the measurement that matters. Replace every eigenvariable of an eliminated existential by the witness term of the matching introduction, throughout the derivation: in later bounds, in matrices, in arithmetic instances and in Main Axiom instances. That is the ∃-conversion of normalisation, and with the permutation and quantifier-free conversions of §6, which introduce no term, it turns the derivation into a normal one whose terms are the substituted terms. The cut-free bound of §4 applies to that normal derivation. Hence:
+
+> If a derivation of ⊥ from FEAS has only existential and quantifier-free detours, and L bounds the leaf count of every term after every cut eigenvariable has been replaced by its witness, then L ≥ 2^{1024}.
+
+Stripped of its vocabulary this is the cut-free theorem applied to the normal form; it says that cuts do not help once what they abbreviate is charged. It is a condition on substitution closure of the term budget, not on the syntax of cut formulas, and no local grammar of Δ₀ bounds equivalent to it is given here. Three weaker conditions fail, each by a derivation above: v ∉ FV(t) (first table); closed bounds (second table); expanded bounds within the budget (in the second table the bound is already closed and expanded, and the term that grows under substitution is the Main Axiom instance D_d(w)). Allowing the expanded terms a constant factor over L changes the threshold by that factor. The statement is a paper argument resting on §4 and §6. The Lean theorem `feas_metatheorem` covers the cut-free sequent calculus only, and `closed_bound_cut.py` measures the substituted maximum for its own family, where it equals the threshold in every run.
+
+**Bounded induction.** Nothing is proved here. An induction axiom for a Δ₀ formula up to a bound t stands for val(t) cuts, so the obligation above would have to be met by the unrolled induction. The paper gives no theorem.
+
+**Multiplication.** Parikh’s Theorem 4.4, for the theory PB which is IΔ₀, says that a provable statement ∀x∃y A(x, y) with A bounded is witnessed by y < x^k+k for some fixed k. In a language with ·, iterated multiplication builds a term of value 2^{1024} whose leaf count is on the order of the number of multiplications, not on the order of the value. A unary squaring symbol shortens that term again. This is why the polynomial theory POL in the same section uses a triple logarithm, ∀y (⌊log₂⌋⌊log₂⌋⌊log₂⌋ y < 10), and why it forbids a function symbol for x ↦ x² even though the term x·x is legal. FEAS has neither · nor squaring. The first construction above shows that an eigenvariable bound by a cut does in FEAS what the doubling symbol f does in Fact 3: both refute the Main Axiom with a largest term of 1,026 leaves.
 
 ## 8. What was checked, and what was not
 
 `check_feas.py` calls the derivations in `proofs.py`, checks natural-deduction well-formedness and Prawitz normality in `feaslib.py`, and checks the cut-free translation in `lk.py`. The run that wrote `results.json` is the source of every integer in the tables above. A separate one-line ex-falso derivation of M(ν(1025)) was checked the same way and is reported in §5; it is not a row of `results.json`.
 
 The truth of the fourteen axioms on all of ℕ is the induction in §2. The machine contribution is the box, with the point counts printed there, and the two edges of the Main Axiom.
+
+`bounded_cuts.py` and `closed_bound_cut.py` are separate runs against the same `feaslib.py` checker; the integers in §7 are their printed output. The second was run at cutoffs 2 to 5 and not at the paper’s cutoff 10.
 
 The lower bounds in §4 and §5 are proved from Herbrand’s form as Sazonov states it, from val(t) ≤ λ(t), and from the shape of the fourteen axioms. The checker shows that the bounds are attained. It does not search for a smaller proof. The DAG line counts of the witness derivations and of Fact 3 are sizes of these derivations. The DOUB-instance counts are the line lower bounds that the same proofs attain.
