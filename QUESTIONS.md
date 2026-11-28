@@ -135,7 +135,8 @@ in the terms present, but Sazonov gives no theorem.
 
 ## Q5. Dragalin and Orevkov 1990
 
-Dragalin 1985 (`23`, if obtained) and Orevkov 1990 (`24`) give "correctness" theorems for theories with feasibility
+Only the first two pages of each were obtained (publisher previews; `23`, `24`); the main theorems are known here
+through zbMATH reviews. Dragalin 1985 and Orevkov 1990 give "correctness" theorems for theories with feasibility
 predicates in terms of proof size; Carbone quotes Dragalin's bound as e₂(e₄(39N, 39N), 1) for N lines. **Q5a.** State
 both theorems in the form of Q3b and put the three bounds (Parikh, Dragalin, Orevkov) on one axis: for a refutation
 with N lines, θ must be at most what?
@@ -272,6 +273,6 @@ work to confirm or retract.
 - The "extensive report … expected to appear in 1972" in English that Geiser mentions; the 1969 VINITI deposit cited
   in 1981 as [4] (`06`).
 - Mendelson's Zentralblatt review of the 1960 paper, in full.
-- Dragalin 1985 and Orevkov 1990, if not yet in `sources/`; Gavrilenko 1984 (Doklady 276, 18–22), cited by Pudlák as
+- Dragalin 1985 pp. 60–79 and Orevkov 1990 pp. 244–245; Gavrilenko 1984 (Doklady 276, 18–22), cited by Pudlák as
   a third feasibility theory.
 - Solovay's 1976 letter beyond the cut-shortening passage.
