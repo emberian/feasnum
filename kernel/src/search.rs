@@ -1,5 +1,37 @@
-//! Bounded natural-deduction skeletons. Logical shape is unified before looking
-//! at terms. A failed test in a relaxation is an admissible branch cut.
+//! Bounded search for refutations of `T1[S^n 0]` in the six-rule implication/universal
+//! calculus `Ax, Hyp, Lam (ImpI), Gen (AllI), Mp (ImpE), Inst (AllE)`. Logical shape is unified
+//! before looking at terms. A failed test in a relaxation is an admissible branch cut.
+//!
+//! Scope of every "excluded_through" line this module prints:
+//! - The proofs enumerated use those six rules only. `Types::translate` is `unreachable!` on any
+//!   other connective. The kernel's `And`, `Or`, `Iff`, `Ex`, `BotE` and `BotC` rules are outside
+//!   the search space, so a minimum here is a minimum over six-rule proofs. No theorem in this
+//!   repository says that the other rules cannot shorten a refutation.
+//! - `symbols` and `bytes` use all eight axioms of `t1_theory`. `dag`, `tree`, `prop-dag` and
+//!   `prop-tree` use `Zero0`, `Step0`, `NotTheta` only.
+//! - `bytes` is the length of `stream::encode_stream` on the proof, which writes every conclusion
+//!   and hypothesis formula. It is not the length of the shortest stream `verify_stream` accepts:
+//!   the verifier rebuilds the axioms itself, and `teeth` below checks a 12-byte accepted
+//!   refutation of `T1[0]` against the encoder's 23.
+//! - What the exhaustion rests on, per metric:
+//!   * all metrics: `Types` shape unification (every six-rule proof has a shape typing) and
+//!     `bound`, a lower bound on the cost of any completion of a partial skeleton. For bytes,
+//!     `bound` charges 2 per `Ax`/`Hyp` record and 3 per other record, which are the least
+//!     lengths `encode_stream` writes for those records, and `mandatory_bytes` charges the header
+//!     and the formulas of the axioms every refutation must use.
+//!   * `symbols`: `concrete_filter` (Robinson unification on elimination-only skeletons; it
+//!     keeps every skeleton containing `Hyp`, `Gen` or `Lam`) and then `Stock::complete`.
+//!   * `bytes`: `concrete_filter` only. `Stock` is not called. A skeleton with `Hyp`, `Gen` or
+//!     `Lam` inside the budget is counted as unresolved, not excluded.
+//!   * `dag`/`tree` at or above the direct bound (`2n+4`, `3n+3`): `trace`, `concrete_filter`
+//!     and `fo_complete` with `depths_possible`.
+//!   * `dag`/`tree` below the direct bound: the `b-4` split. A proof below the direct bound
+//!     needs a hypothesis, a discharge, a generalisation and two instantiations; the search
+//!     enumerates propositional skeletons with budget `b-4` (`trace` with quantifier rules
+//!     erased) and `decorations` re-inserts `Gen`/`Inst` chains up to `b` lines, checking each
+//!     candidate by `trace` and `fo_complete`. That the erasure loses no proof, and that
+//!     `depths_possible` rejects no solvable system, are arguments in comments here.
+//! - The search is a computation by this code. Its completeness is not machine-checked.
 use feasnum_kernel::{arena::{Arena,ExprId,Tag},derivations::*,kernel::{Proof,StepId,Theory},stream::encode_stream};
 use std::collections::BTreeSet;
 
@@ -84,7 +116,10 @@ fn trace(lines:&[Line],root:usize,n:usize,prop:bool)->bool {
                 if step {want-=1;} else {bottom=false;}
                 cl=arg;
             }
-            Op::Ax(_)=>return true, // arithmetic skeleton needs concrete reconstruction
+            // The head-spine argument covers Zero0, Step0, NotTheta only. Callers pass
+            // skeletons whose leaves lie in that set; anything else is a caller bug, not a
+            // skeleton to keep.
+            Op::Ax(k)=>panic!("trace: axiom {k} is outside {{Zero0, Step0, NotTheta}}"),
             Op::Mp=>{stack.push(Arg::Proof(Closure{line:l.rhs,..cl},cl.line,cl.tenv));cl.line=l.lhs;}
             Op::Inst=>{stack.push(Arg::Object(cl.line,cl.tenv));cl.line=l.lhs;}
             Op::Lam(v)=>{
@@ -434,6 +469,45 @@ fn mandatory_bytes(a:&Arena,t:&Theory,n:usize)->usize{
 }
 pub fn teeth()->Result<(),String>{
     let mut t=Types::default();let x=t.put(Shape::Hole);let f=t.put(Shape::All(x));assert!(!t.unify(x,f));
+    println!("teeth search occurs-check: a shape cannot contain itself");
+    // `trace` refuses a skeleton with an arithmetic axiom instead of keeping it.
+    {
+        let lines=[Line{op:Op::Ax(2),typ:0,lhs:0,rhs:0,hyps:0}];
+        let hook=std::panic::take_hook();std::panic::set_hook(Box::new(|_|{}));
+        let kept=std::panic::catch_unwind(||trace(&lines,0,0,false));
+        std::panic::set_hook(hook);
+        if kept.is_ok(){return Err("trace kept a skeleton outside its three axioms".into());}
+        println!("teeth search trace: a leaf outside Zero0, Step0, NotTheta is refused, not kept");
+    }
+    // The byte accountant against the encoder on every upper-bound witness: the mandatory bytes
+    // plus the least record lengths never exceed the encoded length.
+    for n in 0..=6usize {
+        let mut a=Arena::new();let theta=a.numeral(n);let th=t1_theory(&mut a,theta).map_err(|e|e.0)?;
+        for d in 1..=n.max(1) {
+            let mut p=Proof::new();
+            let r=if d==1 {refute_direct(&mut a,&th,&mut p,n).map_err(|e|e.0)?}else{pair_witness(&mut a,&th,&mut p,n,d,false)?};
+            let records:usize=feasnum_kernel::kernel::reachable_postorder(&p,r).iter().map(|&s|{
+                use feasnum_kernel::kernel::Rule;
+                match p.step(s).rule{Rule::Axiom(_)|Rule::Assume(_)=>2,Rule::ImpI{..}|Rule::ImpE{..}|Rule::AllI{..}|Rule::AllE{..}=>3,_=>unreachable!()}
+            }).sum();
+            let floor=mandatory_bytes(&a,&th,n)+records;let actual=encode_stream(&a,&th,&p,r).len();
+            if floor>actual{return Err(format!("byte floor {floor} exceeds the encoder's {actual} at n={n}, d={d}"));}
+        }
+    }
+    println!("teeth search bytes: mandatory bytes plus least record lengths never exceed encode_stream on 22 witness proofs (n = 0..6)");
+    // The encoder's length is not the least accepted stream: axioms need not be written out.
+    {
+        let mut a=Arena::new();let theta=a.numeral(0);let th=t1_theory(&mut a,theta).map_err(|e|e.0)?;
+        let mut p=Proof::new();let r=refute_direct(&mut a,&th,&mut p,0).map_err(|e|e.0)?;
+        let encoded=encode_stream(&a,&th,&p,r).len();
+        let zero=th.lookup("Zero0").map_err(|e|e.0)?.0;let neg=th.lookup("NotTheta").map_err(|e|e.0)?.0;
+        if zero>=128||neg>=128{return Err("axiom index does not fit one byte".into());}
+        let hand=[b'F',b'N',b'P',b'1',0,0x11,zero as u8,0x11,neg as u8,0x13,1,0];
+        let (a2,_,p2,r2)=feasnum_kernel::stream::verify_stream(&hand,Some(hand.len()),|ar|{let th=ar.numeral(0);t1_theory(ar,th)}).map_err(|e|format!("hand-written stream refused: {}",e.0))?;
+        let root=p2.step(r2);
+        if !root.hyps.is_empty()||root.concl!=a2.bot(){return Err("hand-written stream is not a closed refutation".into());}
+        println!("teeth search stream: verify_stream accepts a {}-byte closed refutation of T1[0]; encode_stream writes {encoded}",hand.len());
+    }
     Ok(())
 }
 

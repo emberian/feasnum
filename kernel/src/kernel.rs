@@ -664,8 +664,20 @@ pub struct Measures {
     pub sym_full_tree: u128,
     pub sym_arena_dag: u64,
     pub fmax: u64,
+    /// Maximal segments (Prawitz): an elimination whose major premise is, directly or through a
+    /// chain of `ExE` / `OrE` minor premises, the conclusion of an introduction.
     pub detours: usize,
+    /// The subset of `detours` whose segment has length > 1 (it passes through `ExE` / `OrE`).
+    pub segment_detours: usize,
+    /// Eliminations whose major premise is, directly or through such a chain, a `BotE` / `BotC`
+    /// conclusion (a pending permutation conversion).
+    pub absurd_majors: usize,
     pub non_atomic_botc: usize,
+    /// Some size counter reached the maximum of its integer type. Every count in this record is
+    /// then only a lower bound and `fits` refuses every budget. If the saturated counter is a
+    /// formula size, the wdc passes are skipped: `wdc_dag` is false and the two optional fields
+    /// are `None`.
+    pub overflow: bool,
     pub collate: u128,
     pub wdc_dag: bool,
     pub wdc_tree_depth_weight: Option<u64>,
@@ -674,9 +686,71 @@ pub struct Measures {
 }
 
 impl Measures {
+    /// No maximal segment, no absurdity conclusion used as a major premise, and `BotC` only on
+    /// atoms. Segments are followed through `ExE` and `OrE`; equality is axiomatic in this kernel,
+    /// so there are no further neutral rules to walk.
     pub fn is_normal(&self) -> bool {
-        self.detours == 0 && self.non_atomic_botc == 0
+        self.detours == 0 && self.absurd_majors == 0 && self.non_atomic_botc == 0
     }
+}
+
+/// Budget comparison for a saturating counter. A counter equal to `u64::MAX` may have saturated,
+/// so it fits no budget, including `u64::MAX` itself.
+pub fn fits(count: u64, budget: u64) -> bool {
+    count != u64::MAX && count <= budget
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Origin {
+    Intro,
+    Absurd,
+    Other,
+}
+
+/// Classify the origins of the segment ending at `major`: walk upward through the minor premises
+/// of `ExE` and `OrE` (whose conclusion is a copy of the minor premise) to the first rule of any
+/// other kind. Returns (some origin is an introduction, some origin is BotE/BotC, the segment has
+/// length > 1).
+fn segment_origins(proof: &Proof, major: StepId) -> (bool, bool, bool) {
+    let mut seen = HashSet::new();
+    let mut stack = vec![major];
+    let (mut intro, mut absurd) = (false, false);
+    while let Some(cur) = stack.pop() {
+        if !seen.insert(cur) {
+            continue;
+        }
+        let kind = match proof.step(cur).rule {
+            Rule::ExE { case_step, .. } => {
+                stack.push(case_step);
+                continue;
+            }
+            Rule::OrE {
+                left_case,
+                right_case,
+                ..
+            } => {
+                stack.push(left_case);
+                stack.push(right_case);
+                continue;
+            }
+            Rule::ImpI { .. }
+            | Rule::AndI { .. }
+            | Rule::OrIL { .. }
+            | Rule::OrIR { .. }
+            | Rule::IffI { .. }
+            | Rule::AllI { .. }
+            | Rule::ExI { .. } => Origin::Intro,
+            Rule::BotE { .. } | Rule::BotC { .. } => Origin::Absurd,
+            _ => Origin::Other,
+        };
+        intro |= kind == Origin::Intro;
+        absurd |= kind == Origin::Absurd;
+    }
+    let long = matches!(
+        proof.step(major).rule,
+        Rule::ExE { .. } | Rule::OrE { .. }
+    );
+    (intro, absurd, long)
 }
 
 /// Reachable post-order of `StepId`s below `root`.
@@ -726,6 +800,8 @@ pub fn measure(
     let mut sym_lines_tree = 0u128;
     let mut fmax = 0u64;
     let mut detours = 0usize;
+    let mut segment_detours = 0usize;
+    let mut absurd_majors = 0usize;
     let mut non_atomic_botc = 0usize;
     let mut collate = 0u128;
     let mut n_dag = 0usize;
@@ -754,6 +830,7 @@ pub fn measure(
             expr_roots.push(h);
         }
 
+        let mut major_of: Option<StepId> = None;
         match st.rule {
             Rule::Axiom(idx) => {
                 axinst.insert(sid);
@@ -774,9 +851,7 @@ pub fn measure(
                     r = r.max(arena.node(prem_concl).nq);
                 }
                 term_max = term_max.max(arena.node(term).tree_size);
-                if matches!(proof.step(prem).rule, Rule::AllI { .. }) {
-                    detours += 1;
-                }
+                major_of = Some(prem);
                 if let Rule::Axiom(idx) = proof.step(prem).rule {
                     if Some(idx) == step_ax_idx {
                         n_dag += 1;
@@ -813,21 +888,15 @@ pub fn measure(
                     r = r.max(arena.node(maj_concl).nq);
                 }
                 collate = collate.saturating_add(u128::from(arena.node(case_hyp).tree_size));
-                if matches!(proof.step(major).rule, Rule::ExI { .. }) {
-                    detours += 1;
-                }
+                major_of = Some(major);
             }
             Rule::ImpE { major, minor } => {
                 collate =
                     collate.saturating_add(u128::from(arena.node(proof.step(minor).concl).tree_size));
-                if matches!(proof.step(major).rule, Rule::ImpI { .. }) {
-                    detours += 1;
-                }
+                major_of = Some(major);
             }
             Rule::AndEL { prem } | Rule::AndER { prem } => {
-                if matches!(proof.step(prem).rule, Rule::AndI { .. }) {
-                    detours += 1;
-                }
+                major_of = Some(prem);
             }
             Rule::OrE {
                 major,
@@ -838,26 +907,17 @@ pub fn measure(
                 collate = collate
                     .saturating_add(u128::from(arena.node(left_hyp).tree_size))
                     .saturating_add(u128::from(arena.node(right_hyp).tree_size));
-                if matches!(
-                    proof.step(major).rule,
-                    Rule::OrIL { .. } | Rule::OrIR { .. }
-                ) {
-                    detours += 1;
-                }
+                major_of = Some(major);
             }
             Rule::IffEL { iff, left } => {
                 collate =
                     collate.saturating_add(u128::from(arena.node(proof.step(left).concl).tree_size));
-                if matches!(proof.step(iff).rule, Rule::IffI { .. }) {
-                    detours += 1;
-                }
+                major_of = Some(iff);
             }
             Rule::IffER { iff, right } => {
                 collate = collate
                     .saturating_add(u128::from(arena.node(proof.step(right).concl).tree_size));
-                if matches!(proof.step(iff).rule, Rule::IffI { .. }) {
-                    detours += 1;
-                }
+                major_of = Some(iff);
             }
             Rule::BotC { target, .. } => {
                 if !arena.is_atomic(target) {
@@ -866,6 +926,16 @@ pub fn measure(
                 collate = collate.saturating_add(u128::from(arena.node(target).tree_size));
             }
             _ => {}
+        }
+        if let Some(major) = major_of {
+            let (intro, absurd, long) = segment_origins(proof, major);
+            if intro {
+                detours += 1;
+                segment_detours += usize::from(long);
+            }
+            if absurd {
+                absurd_majors += 1;
+            }
         }
 
         let c_size = arena.node(st.concl).tree_size;
@@ -882,10 +952,22 @@ pub fn measure(
 
     let sym_arena_dag = arena.dag_symbol_count(&expr_roots);
     let bytes = crate::stream::encode_stream(arena, theory, proof, root).len();
-    let wdc_dag = check_wdc_dag(arena, proof, &order);
-    let wdc_tree_depth_weight = compute_tree_depth_weight(arena, proof, &order);
-    let norm_step0 =
-        compute_detour_norm_step0(arena, proof, root, step_ax_idx, closure_cap);
+    let formula_overflow = expr_roots.iter().any(|&e| arena.node(e).tree_size == u64::MAX);
+    let overflow = formula_overflow
+        || [tree[&root], n_map[&root], k_map[&root], sym_tree_map[&root], sym_lines_tree, collate]
+            .contains(&u128::MAX);
+    // The binder passes visit every quantifier occurrence of every formula written as a tree. On
+    // a formula whose tree size has saturated they cannot finish, so wdc is reported as not
+    // established rather than computed.
+    let (wdc_dag, wdc_tree_depth_weight, norm_step0) = if formula_overflow {
+        (false, None, None)
+    } else {
+        (
+            check_wdc_dag(arena, proof, &order),
+            compute_tree_depth_weight(arena, proof, &order),
+            compute_detour_norm_step0(arena, proof, root, step_ax_idx, closure_cap),
+        )
+    };
 
     Measures {
         bytes,
@@ -904,7 +986,10 @@ pub fn measure(
         sym_arena_dag,
         fmax,
         detours,
+        segment_detours,
+        absurd_majors,
         non_atomic_botc,
+        overflow,
         collate,
         wdc_dag,
         wdc_tree_depth_weight,

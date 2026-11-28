@@ -2015,6 +2015,55 @@ fn model_teeth() -> Result<(), String> {
     {
         return Err("strict atom accepted an undefined operand".into());
     }
+    // Shortness is an axiom schema, accepted syntactically at any closed N term. The model check
+    // is what confines it to theta: at 0, which iota(0) reaches, the line is refused.
+    {
+        let mut p = mspt::Proof::new();
+        let bad = p.push(mspt::Rule::Short(Slot(22, K), Term::Zero(N)))?;
+        match p.check(bad, &model, &w) {
+            Err(e) if e.contains("wrong designation for theta") => {
+                println!("teeth Short: {e}. The schema instance at 0 is syntactically admitted and false in every model, since iota(0)=0.")
+            }
+            Err(e) => return Err(format!("shortness at a denoting term refused for another reason: {e}")),
+            Ok(_) => return Err("shortness at a denoting term was not refused".into()),
+        }
+    }
+    // The endpoint shortcut for quantified designation against enumeration, for a probe of every
+    // term constructor, on small K ranges with partial inclusion.
+    {
+        let mut compared = 0usize;
+        for (cap_k, cap_n, limit) in [(0usize, 1usize, 0usize), (3, 9, 2), (5, 40, 5), (6, 7, 3)] {
+            let big = Nat::from(cap_n);
+            let mut small = Model::new(
+                Poset::new(2, &[(K, N)])?,
+                vec![Nat::from(cap_k), big.clone()],
+                big,
+                None,
+            )?;
+            small.set_iota_limit(K, N, Nat::from(limit))?;
+            let (x, y) = (Slot(30, K), Slot(31, K));
+            for t in Term::constructor_probes(x, y, N) {
+                let sort = t.sort(small.poset())?;
+                for yv in 0..=cap_k {
+                    let env = Env::from([(y, Nat::from(yv))]);
+                    for f in [
+                        Formula::All(x, Box::new(Formula::E(sort, t.clone()))),
+                        Formula::Ex(x, Box::new(Formula::E(sort, t.clone()))),
+                    ] {
+                        let padded = Formula::And(
+                            Box::new(f),
+                            Box::new(Formula::E(K, Term::Var(y))),
+                        );
+                        if small.holds(&padded, &w, &env)? != small.holds_enumerated(&padded, &w, &env)? {
+                            return Err(format!("endpoint shortcut disagrees with enumeration on {t:?} at y={yv}, K=[0,{cap_k}]"));
+                        }
+                        compared += 1;
+                    }
+                }
+            }
+        }
+        println!("teeth monotone designation: endpoint shortcut equals enumeration on {compared} quantified designation checks covering every term constructor.");
+    }
     let y = Slot(21, N);
     let step = Formula::All(
         y,

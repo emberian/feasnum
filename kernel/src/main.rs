@@ -4,7 +4,7 @@ use feasnum_kernel::derivations::{
     refute_cuts, refute_dag_doubling, refute_direct, refute_ferrante_rackoff, refute_lemma_s8,
     refute_solovay_graph, refute_unfolded, t1_classical_theory, t1_theory, t2_theory, theta_term,
 };
-use feasnum_kernel::kernel::{measure, Measures, Proof, Reject, StepId, Theory};
+use feasnum_kernel::kernel::{fits, measure, Measures, Proof, Reject, StepId, Theory};
 use feasnum_kernel::stream::{encode_stream, verify_stream};
 
 fn check_closed_bot(arena: &Arena, proof: &Proof, root: StepId) -> Result<(), Reject> {
@@ -217,6 +217,77 @@ fn run_teeth() -> Result<(), String> {
         println!("verified  conjunction-projection wdc cycle & ExI weight (critic probe caught)");
     }
 
+    // 11. A maximal segment through a vacuous ExE: no elimination has an introduction as its
+    //     immediate major premise, yet the derivation is not normal.
+    {
+        let mut ar = Arena::new();
+        let te = Theory::new(&ar, vec![]).unwrap();
+        let mut p = Proof::new();
+        let sx = ar.sym("x");
+        let sw = ar.sym("w");
+        let x = ar.var_sym(sx);
+        let w = ar.var_sym(sw);
+        let z = ar.zero();
+        let fx = ar.pred_f(x);
+        let fw = ar.pred_f(w);
+        let b = ar.pred_f(z);
+        let h = ar.ex(sx, fx);
+        let hb = p.assume(&ar, b).unwrap();
+        let id = p.imp_i(&mut ar, hb, b).unwrap();
+        let hh = p.assume(&ar, h).unwrap();
+        let carried = p.ex_e(&mut ar, hh, id, sw, fw).unwrap();
+        let used = p.imp_e(&ar, carried, hb).unwrap();
+        let d1 = p.imp_i(&mut ar, used, b).unwrap();
+        let root = p.imp_i(&mut ar, d1, h).unwrap();
+        assert!(p.step(root).hyps.is_empty());
+        let m = measure(&mut ar, &te, &p, root, "unused", 10);
+        assert!(
+            matches!(p.step(carried).rule, feasnum_kernel::kernel::Rule::ExE { .. })
+                && m.detours == 1
+                && m.segment_detours == 1
+                && !m.is_normal(),
+            "ImpI carried through ExE and then eliminated must be reported non-normal"
+        );
+        println!(
+            "verified  maximal segment through vacuous ExE non-normal (detours={}, of which through ExE/OrE={})",
+            m.detours, m.segment_detours
+        );
+
+        // BotE conclusion used as a major premise is a pending permutation, not a normal form.
+        let mut p2 = Proof::new();
+        let bot = ar.bot();
+        let imp = ar.imp(b, b);
+        let hbot = p2.assume(&ar, bot).unwrap();
+        let ef = p2.bot_e(&ar, hbot, imp).unwrap();
+        let hb2 = p2.assume(&ar, b).unwrap();
+        let out = p2.imp_e(&ar, ef, hb2).unwrap();
+        let m2 = measure(&mut ar, &te, &p2, out, "unused", 10);
+        assert!(m2.detours == 0 && m2.absurd_majors == 1 && !m2.is_normal());
+        println!("verified  BotE conclusion as major premise non-normal   (absurd_majors=1)");
+    }
+
+    // 12. A saturated size counter fits no budget, including u64::MAX.
+    {
+        let mut ad = Arena::new();
+        let td = Theory::new(&ad, vec![]).unwrap();
+        let z = ad.zero();
+        let mut f = ad.pred_f(z);
+        for _ in 0..80 {
+            f = ad.imp(f, f);
+        }
+        let size = ad.node(f).tree_size;
+        assert!(
+            !fits(size, u64::MAX) && fits(7, 7) && !fits(8, 7),
+            "a saturated counter must fit no budget"
+        );
+        let mut pd = Proof::new();
+        let hf = pd.assume(&ad, f).unwrap();
+        let root = pd.imp_i(&mut ad, hf, f).unwrap();
+        let md = measure(&mut ad, &td, &pd, root, "unused", 10);
+        assert!(md.overflow, "measure must flag a saturated formula size");
+        println!("verified  saturated counter fits no budget             (overflow flag set, u64::MAX refused)");
+    }
+
     Ok(())
 }
 
@@ -265,6 +336,7 @@ where
     let root = build_fn(&mut arena, &theory, &mut proof).expect(name);
     check_closed_bot(&arena, &proof, root).expect(name);
     let m = measure(&mut arena, &theory, &proof, root, step_ax, 2_000_000);
+    assert!(!m.overflow, "{name}: a size counter saturated; the row would be a lower bound only");
 
     // Round-trip verify Design 1 binary stream from scratch!
     let stream = encode_stream(&arena, &theory, &proof, root);

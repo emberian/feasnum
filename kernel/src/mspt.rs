@@ -67,6 +67,9 @@ impl Poset {
 pub struct Slot(pub usize, pub Sort);
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// `Model::truth` decides `forall x E(t)` and `exists x E(t)` at one endpoint of the range. Every
+/// constructor added here must be monotone with a downward-closed domain, and must be added to
+/// `Term::constructor_probes`, which `mspt_check --teeth` compares against enumeration.
 pub enum Term {
     Var(Slot),
     Zero(Sort),
@@ -78,6 +81,37 @@ pub enum Term {
 }
 
 impl Term {
+    /// One probe term per constructor (and two nestings), in the variables `x`, `y` of sort `s`
+    /// with `dst` a longer series. The match is exhaustive, so a new constructor does not compile
+    /// until it is given a probe here.
+    pub fn constructor_probes(x: Slot, y: Slot, dst: Sort) -> Vec<Term> {
+        let s = x.1;
+        let v = |z: Slot| Box::new(Term::Var(z));
+        let mut probes = Vec::new();
+        for shape in [
+            Term::Var(x),
+            Term::Zero(s),
+            Term::Succ(s, v(x)),
+            Term::Add(s, v(x), v(y)),
+            Term::Mul(s, v(x), v(y)),
+            Term::Exp(s, dst, v(x)),
+            Term::Iota(s, dst, v(x)),
+        ] {
+            probes.push(match shape {
+                Term::Var(_) => Term::Var(x),
+                Term::Zero(_) => Term::Add(s, Box::new(Term::Zero(s)), v(x)),
+                Term::Succ(..) => Term::Succ(s, v(x)),
+                Term::Add(..) => Term::Add(s, v(x), v(y)),
+                Term::Mul(..) => Term::Mul(s, v(x), v(y)),
+                Term::Exp(..) => Term::Exp(s, dst, v(x)),
+                Term::Iota(..) => Term::Iota(s, dst, v(x)),
+            });
+        }
+        probes.push(Term::Succ(s, Box::new(Term::Mul(s, v(x), Box::new(Term::Succ(s, v(y)))))));
+        probes.push(Term::Exp(dst, dst, Box::new(Term::Iota(s, dst, Box::new(Term::Add(s, v(x), v(y)))))));
+        probes
+    }
+
     pub fn num(s: Sort, n: usize) -> Term {
         (0..n).fold(Term::Zero(s), |t, _| Term::Succ(s, Box::new(t)))
     }
@@ -513,7 +547,15 @@ impl Model {
                 return Err(format!("valuation of {x:?} outside its range"));
             }
         }
-        self.truth(f, w, env)
+        self.truth(f, w, env, true)
+    }
+
+    /// `holds` with every bounded quantifier decided by enumerating its range. The endpoint and
+    /// equality shortcuts of `truth` are switched off. Exponential in quantifier depth; meant for
+    /// small ranges, where it is the reference the shortcuts are compared against.
+    pub fn holds_enumerated(&self, f: &Formula, w: &Weights, env: &Env) -> Result<bool, String> {
+        self.holds(f, w, env)?;
+        self.truth(f, w, env, false)
     }
 
     fn check_ranges(&self, f: &Formula, w: &Weights) -> Result<(), String> {
@@ -530,7 +572,7 @@ impl Model {
         }
     }
 
-    fn truth(&self, f: &Formula, w: &Weights, env: &Env) -> Result<bool, String> {
+    fn truth(&self, f: &Formula, w: &Weights, env: &Env, shortcuts: bool) -> Result<bool, String> {
         use Formula::*;
         Ok(match f {
             Bot => false,
@@ -539,24 +581,36 @@ impl Model {
                 let pair = self.term_value(a, env)?.zip(self.term_value(b, env)?);
                 pair.is_some_and(|(a, b)| if matches!(f, Eq(..)) { a == b } else { a <= b })
             }
-            And(a, b) => self.truth(a, w, env)? && self.truth(b, w, env)?,
-            Or(a, b) => self.truth(a, w, env)? || self.truth(b, w, env)?,
-            Imp(a, b) => !self.truth(a, w, env)? || self.truth(b, w, env)?,
+            And(a, b) => self.truth(a, w, env, shortcuts)? && self.truth(b, w, env, shortcuts)?,
+            Or(a, b) => self.truth(a, w, env, shortcuts)? || self.truth(b, w, env, shortcuts)?,
+            Imp(a, b) => !self.truth(a, w, env, shortcuts)? || self.truth(b, w, env, shortcuts)?,
             All(x, body) | Ex(x, body) => {
                 let universal = matches!(f, All(..));
                 let cap = self.range(*x, w)?;
                 if !body.free().contains(x) {
-                    return self.truth(body, w, env);
+                    return self.truth(body, w, env, shortcuts);
                 }
-                if let E(_, t) = &**body {
-                    // Every primitive here is monotone with downward-closed
-                    // domain. Holding other variables fixed, the defined
-                    // inputs of a composite therefore form an initial segment.
+                if let (true, E(_, t)) = (shortcuts, &**body) {
+                    // Endpoint shortcut. It is exact only because every term
+                    // constructor of this signature (S, +, *, 2^, iota) is
+                    // monotone with a downward-closed domain: holding the other
+                    // variables fixed, the inputs at which a composite denotes
+                    // form an initial segment. That is an obligation on the term
+                    // language, not something this function checks. Adding a
+                    // constructor without the property (predecessor, cut-off
+                    // subtraction, a partial inverse) makes this branch wrong;
+                    // `mspt_check --teeth` compares it with enumeration for every
+                    // constructor, and the comparison below does so in debug builds.
                     let mut endpoint = env.clone();
-                    endpoint.insert(*x, if universal { cap } else { Nat::default() });
-                    return Ok(self.term_value(t, &endpoint)?.is_some());
+                    endpoint.insert(*x, if universal { cap.clone() } else { Nat::default() });
+                    let fast = self.term_value(t, &endpoint)?.is_some();
+                    debug_assert!(
+                        cap > Nat::from(64) || self.truth(f, w, env, false)? == fast,
+                        "endpoint shortcut disagrees with enumeration: a term constructor is not monotone"
+                    );
+                    return Ok(fast);
                 }
-                if let Eq(_, a, b) = &**body {
+                if let (true, Eq(_, a, b)) = (shortcuts, &**body) {
                     if *a == Term::Var(*x) && *b == Term::Var(*x) {
                         return Ok(true);
                     }
@@ -573,7 +627,7 @@ impl Model {
                 let mut i = Nat::default();
                 loop {
                     nested.insert(*x, i.clone());
-                    if self.truth(body, w, &nested)? != universal {
+                    if self.truth(body, w, &nested, shortcuts)? != universal {
                         return Ok(!universal);
                     }
                     if i == cap {
