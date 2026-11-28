@@ -435,8 +435,18 @@ def parikh(m_tower, st):
     K = max(1, k * (k + 1) // 2)
     if r == 0:
         return tower_ge((0, n * K), m_tower), "%d*%d" % (n, K)
-    # n * 2^E >= 2^(E): comparing with the factor n dropped only weakens the
-    # left side, so "True" below is safe and "False" would need a second look.
+    # Exact when e*(r, K) fits in 2^4096; conservative (drops factor n >= 1) above 2^4096.
+    if n == 0:
+        return tower_ge((0, 0), m_tower), "0*e*(%d,%d)" % (r, K)
+    v = K
+    exact = True
+    for _ in range(r):
+        if v > 4096:
+            exact = False
+            break
+        v = 1 << v
+    if exact:
+        return tower_ge((0, n * v), m_tower), "%d*e*(%d,%d)" % (n, r, K)
     return tower_ge((r, K), m_tower), "%d*e*(%d,%d)" % (n, r, K)
 
 # ------------------------------------------------------------ report

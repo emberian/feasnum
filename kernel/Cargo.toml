@@ -1,0 +1,8 @@
+[package]
+name = "feasnum-kernel"
+version = "0.1.0"
+edition = "2021"
+description = "Multi-measure proof checker, binary stream verifier, arrow-closure analyzer, and minimal-refutation search for feasible numbers"
+license = "MIT OR Apache-2.0"
+
+[dependencies]

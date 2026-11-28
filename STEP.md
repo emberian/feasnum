@@ -89,12 +89,16 @@ $P$ is equivalent in $\mathbb{N}$ to $\forall y (P(y) \to P(y + 2^x))$, even at 
 which is neither monotone nor antitone along $S_0 \subset S_1 \subset S_2$. By Theorem 2.1, no single-occurrence
 $\Phi(P, 0)$ agrees with $\psi$ on all three subsets. $\square$
 
-In particular, in `artifact/feas.py`'s minimal calculus $\{\to, \forall, \bot, =\}$ (where neither excluded middle nor
-primitive $\leftrightarrow$ is present), any direct inductive step $I_{k+1}(x) := \Phi(I_k, x)$ that defines a
-successor-closed subset $I_{k+1} \subseteq I_k$ must use $I_k$ with both polarities, hence at least twice, forcing
-$|I_h| \ge 2^h$ if $I_k$ is unary. (Even passing to a binary relation $\Psi_k(x, v)$ requires proving totality
-$\forall y (\Psi_0(y, 0) \lor \Psi_0(y, S0)) \equiv \forall y (F(y) \lor \neg F(y))$, which fails in intuitionistic
-Kripke models where $F$ is undecided on an intermediate zone—the exact epistemic situation of Esenin-Volpin 1959 p. 228.)
+In particular, in `artifact/feas.py`'s minimal calculus $\{\to, \forall, \bot, =\}$, no *direct uniform unary operator*
+$I_{k+1}(x) := \Phi(I_k, x)$ over an arbitrary unstable predicate can use $I_k$ only once. **However, for a refutation
+ending in $\bot$ (`¬¬bot -> bot`), Gödel–Gentzen double-negation translation lifts Solovay's 2-argument truth-value
+graph into pure minimal logic as well!** Specifically, replacing $F(x)$ at the base $k = 0$ by $\neg\neg F(x)$ makes
+$\Psi_0^{\neg\neg}(x, v) := \neg\big((v=0 \to \neg\neg F(x)) \to \neg(v=S0 \to \neg F(x))\big)$ and every recursive
+level $\Psi_{k+1}(x, v) = \forall y\, \neg\forall y'\,\dots$ **$\neg\neg$-stable in minimal logic** without classical
+$\bot_c$ (`¬¬(A -> bot) -> (A -> bot)` and `¬¬∀y ¬G(y) -> ∀y ¬G(y)` are minimal-logic theorems), while $F(0) \vdash
+\neg\neg F(0)$, `Step0` lifts to $\neg\neg F(x) \to \neg\neg F(Sx)$, and $\neg F(\theta)$ refutes $\neg\neg F(\theta)$.
+Thus **even in pure minimal $\{\to, \forall, \bot\}$ without $\leftrightarrow$, $T_1[2_h]$ has polynomial-symbol,
+$O(h)$-rank refutations**, even though no *unary* single-occurrence definition $I_{k+1} = \Phi(I_k)$ exists.
 
 ### Theorem 2.3 (Positive resolution of Q1b and Q3c in classical logic and with $\leftrightarrow$)
 
@@ -156,11 +160,11 @@ exponential rank blow-up disappear completely—even **without** primitive $\lef
        tree-formula symbols** (**settling Q1b**).
 
 **Consequence for Q1:** Requiring formulas to be written out as unshared trees (`sym_tree`) stops `refute_boolos_chain`
-on unary numerals ($\Omega(m)$ symbols), and in *minimal/intuitionistic* logic without $\leftrightarrow$ it forces
-$\Omega(2^h)$ symbols on unary-predicate Solovay towers—but in *classical* logic (or any logic with primitive
-$\leftrightarrow$), `sym_tree` still refutes $T_1[2_h]$ in $O(h^2)$ symbols! Thus `sym_tree` separates $S^m 0$ from
-$2^n$, and separates intuitionistic $\{\to, \forall\}$ from classical logic on $2_h$, **but does not make $T_1[2^{1024}]$
-or $T_1[2_{16}]$ feasibly consistent**.
+on unary numerals ($\Omega(m)$ symbols), and Theorem 2.1 forces $\Omega(2^h)$ symbols on *unary* Solovay predicates
+without $\leftrightarrow$—but once 2-argument signed predicates (and $\neg\neg$-translation in minimal logic) are used,
+`sym_tree` refutes $T_1[2_h]$ in polynomial symbols in minimal, intuitionistic, and classical logic alike! Thus
+`sym_tree` separates unary stroke numerals $S^m 0$ from $2^n$, **but does not make $T_1[2^{1024}]$ or $T_1[2_{16}]$
+feasibly consistent**.
 
 ---
 
@@ -210,25 +214,23 @@ Trace the $\varepsilon$-translation $A \mapsto A^+$ directly on the **DAG** with
    - In `artifact/feas.py`'s `one cut level` ($2^{1000}$), `Step_1` ($\emptyset \vdash \forall u(I_1(u) \to I_1(Su))$)
      is **closed**! Hence in the $\varepsilon$-translation `Step_1`'s internal critical formulas are needed **once**,
      not $1000$ times: the effective critical-formula count in $P^+$ is $k_{\text{dag}} = 1003$, **not** $k_{\text{tree}} = 3002$!
-2. **Where DAG sharing *can* multiply ground instances: open subderivations under diamond `allI`s.** If a DAG node $v$
-   contains free variables $z_1, \dots, z_d$ (say `allE(Step0, z_1 + ... + z_d)`, so $n_{\text{dag}} = 1$) and is shared
-   across $2$ distinct `allI(..., z_1)` generalizations $\forall z_1 B_{1,0}$ and $\forall z_1 B_{1,1}$, then $z_1$ is
-   substituted by two distinct $\varepsilon$-terms $\varepsilon_{z_1}\neg B_{1,0}^+$ and $\varepsilon_{z_1}\neg B_{1,1}^+$;
-   chaining $d$ such diamonds multiplies `Step0` instances to $2^d$ while $n_{\text{dag}} = 1$.
-   - Can those `allI` diamonds be **$F$-free** (so $k_{\text{dag}} = 0, r = 0$)? **No!** If an open node $\Gamma_v \vdash E(\vec{z})$
-     has $E$ and $\Gamma_v$ completely $F$-free, then either $T_1[\theta]$ above $v$ already refuted $F$ on a gap $< m$,
-     or else $\Gamma_v \to E(\vec{z})$ is true in $\mathbb{N}$ for *every* assignment to $\vec{z}$ (interpreting $F(x)$
-     as $x \le c$ for a missed $c < m$), so $\forall z_i E$ is already true in $\mathbb{N}$ and needs **zero** copies of
-     $v$'s $F$-axioms!
-   - Therefore any diamond that genuinely multiplies $F$-instances must apply `allI` to **$F$-containing** formulas, and
-     for both branches of the diamond to contribute to $\bot$ (which has no $\forall$), those universal $F$-formulas
-     must be eliminated by `allE` (costing $k_{\text{dag}} \ge d$) or nested (costing $r \ge d$). Since $2^d$ is
-     absorbed inside $e^*(2r, k_{\text{dag}} + 1)$ whenever $k_{\text{dag}} \ge d$ or $r \ge d$, the repaired
-     $\varepsilon$-bound holds on DAG parameters as well:
-     $$\mathrm{val}(\theta) \;\le\; n_{\text{dag}} \cdot 2^{k_{\text{dag}}} \cdot e^*(2r,\, k_{\text{dag}} + 1)
-     \quad (\text{and at } r = 0,\; k_{\text{dag}} = 0 \implies \mathrm{val}(\theta) \le n_{\text{dag}}).$$
-     However, Parikh's *printed* single-exponential factor $n_{\text{dag}} \cdot e^*(r, \frac{1}{2}k_{\text{dag}}(k_{\text{dag}}+1))$
-     already has its proof break at $b = 4$ ($1806 > 1024$) even for trees.
+2. **Open DAG sharing breaks $(n_{\text{dag}}, k_{\text{dag}})$ completely at $k_{\text{dag}} = 0, r = 0$ in Parikh's
+   $\exists$-system!** Suppose a single open node `s_open` derives $F(x) \to F(Sx)$ ($n_{\text{dag}} = 1$). For each
+   closed term $t \in \{0, S0, \dots, S^{m-1} 0\}$, atomic equality and congruence from `s_open` give the open
+   implication $x = t \to (F(t) \to F(St))$ with no undischarged assumption containing $x$. Applying the existential
+   eigenrule ($\exists$-elimination, which is **uncharged** in Parikh's Definition 2.3) yields
+   $$(\exists x\, x = t) \to (F(t) \to F(St)),$$
+   and the premise $\exists x\, (x = t)$ is proved from $t = t$ by an **$F$-free** quantifier axiom $A(t) \to \exists x A(x)$
+   with $A(x) \equiv (x = t)$ (`has_f == false`, so **$k_{\text{dag}} = 0$ and $r = 0$**!). Chaining $t = 0, \dots, m - 1$
+   from $F(0)$ against $\neg F(S^m 0)$ refutes $T_1[S^m 0]$ for **arbitrary $m \ge 2$** with
+   $$n_{\text{dag}} = 1, \qquad k_{\text{dag}} = 0, \qquad r = 0,$$
+   falsifying *every* bound of the form $\mathrm{val}(\theta) \le n_{\text{dag}} \cdot L(k_{\text{dag}}, r)$ with
+   $L(0, 0) = 1$! Why? Because in the $\varepsilon$-translation, the $m$ outgoing edges from the single open node
+   `s_open` substitute $m$ distinct old-language $\varepsilon$-terms $\varepsilon_x(x = 0), \dots, \varepsilon_x(x = m-1)$
+   for $x$. Sound DAG sharing in Parikh's theorem therefore **requires sharing only closed subderivations** (or charging
+   open re-groundings across distinct eigenrule binders). In a pure $\{\to, \forall, \bot\}$ calculus without primitive
+   $\exists$, encoding $\exists x(x = t)$ as $\neg\forall x\neg(x = t)$ forces `allI` to wrap $(x = t) \to \neg(F(t) \to
+   F(St))$, which *does* contain $F$ and therefore charges $k_{\text{dag}} \ge m$.
 
 ---
 
