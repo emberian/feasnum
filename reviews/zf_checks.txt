@@ -1,0 +1,29 @@
+1961 unary strokes (lengths 1..5): [1, 3, 7, 15, 31]
+Isles E4 weights: [('v', 2), ('w', 1), ('x', 0), ('y', 1)] two-successor conclusion: True
+Isles E5 / D1 positive cycles: True True
+Res / Ext at caps 1,2: True False
+Successor instantiation plus return renaming: both locally valid, joint weights absent
+(m,j,rho)  |K+D|  pair union power sep repl inf
+(0, 0, 0) 1 0 1 0 1 1 0
+(0, 0, 1) 3 0 1 0 1 0 0
+(0, 0, 2) 15 0 1 0 1 0 0
+(1, 0, 0) 3 0 1 0 1 1 0
+(1, 1, 0) 4 0 1 0 1 0 0
+(1, 0, 1) 31 0 1 0 1 0 0
+(1, 1, 1) 32 0 1 0 1 0 0
+(2, 0, 0) 7 0 1 0 1 1 0
+(2, 1, 0) 8 0 1 0 1 0 0
+(2, 2, 0) 9 0 1 0 1 0 0
+(2, 0, 1) 1023 0 1 0 1 0 0
+(2, 1, 1) 1024 0 1 0 1 0 0
+(2, 2, 1) 1025 0 1 0 1 0 0
+Replacement with output candidates at degree 0 and collector at 1: 16 possible image sets represented
+list length, tree lines, union height, shared lines: 1 1 0 1
+list length, tree lines, union height, shared lines: 2 3 1 2
+list length, tree lines, union height, shared lines: 3 5 2 3
+list length, tree lines, union height, shared lines: 4 7 2 3
+list length, tree lines, union height, shared lines: 5 9 3 4
+list length, tree lines, union height, shared lines: 8 15 3 4
+list length, tree lines, union height, shared lines: 16 31 4 5
+list length, tree lines, union height, shared lines: 31 61 5 9
+Universal finiteness -> p. 202 conditional: 4 extra Hilbert lines at all 8 lengths

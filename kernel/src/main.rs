@@ -193,7 +193,7 @@ fn print_header() {
         "sym_lines",
         "fmax",
         "norm",
-        "clos0",
+        "norm0",
         "wdcD"
     );
 }
@@ -238,7 +238,7 @@ where
         m.sym_lines_tree,
         m.fmax,
         if m.is_normal() { "yes" } else { "no" },
-        fmt_opt(m.arrow_closure_step0),
+        fmt_opt(m.norm_step0),
         if m.wdc_dag { "ok" } else { "CYC" }
     );
     m
@@ -254,7 +254,7 @@ fn main() {
         return;
     }
 
-    println!("=== Suite A: Core T1[theta] derivations (cross-checked with stream round-trip & Condition II closure) ===");
+    println!("=== Suite A: Core T1[theta] derivations (cross-checked with stream round-trip & detour-normalised Step0 count) ===");
     print_header();
 
     for &n in &[8usize, 64, 1024] {
@@ -269,7 +269,7 @@ fn main() {
             |a, t, p| refute_direct(a, t, p, n),
         );
         assert_eq!(m.dag_lines, 2 * n + 4);
-        assert_eq!(m.arrow_closure_step0, Some(n));
+        assert_eq!(m.norm_step0, Some(n));
     }
 
     let m_s8 = run_row(
@@ -283,7 +283,7 @@ fn main() {
         refute_lemma_s8,
     );
     assert_eq!(m_s8.dag_lines, 19);
-    assert_eq!(m_s8.arrow_closure_step0, Some(8));
+    assert_eq!(m_s8.norm_step0, Some(8));
 
     for &m_exp in &[3usize, 6, 10] {
         let n = 1usize << m_exp;
@@ -297,7 +297,7 @@ fn main() {
             },
             |a, t, p| refute_boolos_chain(a, t, p, m_exp),
         );
-        assert_eq!(mb.arrow_closure_step0, Some(n));
+        assert_eq!(mb.norm_step0, Some(n));
 
         let md = run_row(
             "dag unary doubling",
@@ -310,7 +310,7 @@ fn main() {
             |a, t, p| refute_dag_doubling(a, t, p, m_exp),
         );
         assert_eq!(md.dag_lines, 6 * m_exp + 7);
-        assert_eq!(md.arrow_closure_step0, Some(n));
+        assert_eq!(md.norm_step0, Some(n));
     }
 
     for &n in &[4usize, 8, 12] {
@@ -324,7 +324,7 @@ fn main() {
             },
             |a, t, p| refute_unfolded(a, t, p, n),
         );
-        assert_eq!(mu.arrow_closure_step0, Some(1usize << n));
+        assert_eq!(mu.norm_step0, Some(1usize << n));
     }
 
     for &n in &[4usize, 8, 12, 64, 1000] {
@@ -339,9 +339,9 @@ fn main() {
             |a, t, p| refute_cuts(a, t, p, 1, n),
         );
         if n <= 12 {
-            assert_eq!(mc.arrow_closure_step0, Some(1usize << n));
+            assert_eq!(mc.norm_step0, Some(1usize << n));
         } else {
-            assert_eq!(mc.arrow_closure_step0, None);
+            assert_eq!(mc.norm_step0, None);
         }
     }
 
@@ -357,7 +357,7 @@ fn main() {
             |a, t, p| refute_cuts(a, t, p, h, n),
         );
         if (h, n) == (2, 3) {
-            assert_eq!(mc.arrow_closure_step0, Some(256));
+            assert_eq!(mc.norm_step0, Some(256));
         }
     }
 
@@ -404,22 +404,22 @@ fn main() {
         assert!(ms.is_normal() && ms.k_tree == 0 && ms.r == 0);
     }
 
-    println!("\n=== Suite D: Kreisel's Three Failures (Q8a & Q8b exact budgeted witnesses) ===");
+    println!("\n=== Suite D: Kreisel's Three Failures (Q8a globally minimal 1-line threshold witnesses) ===");
     let kr = check_kreisel_failures().expect("kreisel suite");
     println!(
-        "1. Detachment vs internal MP (on T1[S^8 0]):\n   |- A -> ((A -> B) -> B) : {} DAG lines ({} bytes)\n   T1 |- F(S^8 0)          : {} DAG lines\n   T1 |- F(S^8 0) -> bot   : {} DAG line\n   T1 |- bot               : {} DAG lines (fails at budget N = 18!)",
+        "1. Detachment vs internal MP (axioms A := F(0), AB := F(0) -> F(S0)):\n   |- A -> ((A -> B) -> B) : {} DAG lines ({} bytes, 0 axioms)\n   T |- A                  : {} DAG line\n   T |- A -> B             : {} DAG line\n   T |- B                  : {} DAG lines (provably unprovable at budget N = 1 line)",
         kr.internal_mp_lines,
         kr.internal_mp_bytes,
         kr.detach_a_lines,
         kr.detach_ab_lines,
-        kr.detach_b_min_lines
+        kr.detach_b_lines
     );
     println!(
-        "2. Non-transitivity of equality (c0..c4):\n   |- c0 = c2 : {} DAG lines\n   |- c2 = c4 : {} DAG lines\n   |- c0 = c4 : {} DAG lines (fails at budget N = {})",
-        kr.eq_left_lines, kr.eq_right_lines, kr.eq_trans_min_lines, kr.eq_left_lines
+        "2. Non-transitivity of equality (axioms 0 = c, c = d, Trans):\n   T |- 0 = c : {} DAG line\n   T |- c = d : {} DAG line\n   T |- 0 = d : {} DAG lines (provably unprovable at budget N = 1 line)",
+        kr.eq_left_lines, kr.eq_right_lines, kr.eq_trans_lines
     );
     println!(
-        "3. Failure of extensionality (S0 = 0 + 2^0 in T1):\n   |- S0 = 0 + 2^0 : {} DAG lines\n   |- F(S0)        : {} DAG lines\n   |- F(0 + 2^0)   : {} DAG lines (fails at budget N = {})",
-        kr.ext_eq_lines, kr.ext_ps_lines, kr.ext_pt_min_lines, kr.ext_ps_lines
+        "3. Failure of extensionality on HF terms (empty vs union(empty, empty)):\n   T |- E1 (subset ->)          : {} DAG line\n   T |- E2 (subset <-)          : {} DAG line\n   T |- empty = union(empty,..) : {} DAG lines (provably unprovable at budget N = 1 line)",
+        kr.ext_e1_lines, kr.ext_e2_lines, kr.ext_eq_lines
     );
 }

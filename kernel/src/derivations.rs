@@ -1964,7 +1964,7 @@ pub fn refute_carbone_squaring(
 }
 
 // ===========================================================================
-// Suite D: Kreisel's Three Failures (`Q8a` & `Q8b`)
+// Suite D: Kreisel's Three Failures (`Q8a` globally minimal 1-line witnesses)
 // ===========================================================================
 
 #[derive(Clone, Debug)]
@@ -1973,177 +1973,149 @@ pub struct KreiselReport {
     pub internal_mp_bytes: usize,
     pub detach_a_lines: usize,
     pub detach_ab_lines: usize,
-    pub detach_b_min_lines: usize,
+    pub detach_b_lines: usize,
     pub eq_left_lines: usize,
     pub eq_right_lines: usize,
-    pub eq_trans_min_lines: usize,
+    pub eq_trans_lines: usize,
+    pub ext_e1_lines: usize,
+    pub ext_e2_lines: usize,
     pub ext_eq_lines: usize,
-    pub ext_ps_lines: usize,
-    pub ext_pt_min_lines: usize,
 }
 
-/// Construct concrete witnesses for all three of Kreisel 1967's budgeted phenomena (`Q8a`, `Q8b`):
-/// 1. Internal detachment `|- A -> ((A -> B) -> B)` holds in 5 DAG lines at any formulas `A, B`,
-///    while external detachment (`|-_[N] A` and `|-_[N] A -> B` without `|-_[N] B`) fails at budget `N = 18` on `S^8 0`.
-/// 2. Equality is non-transitive at budget `N = 6`: `c0 = c2` (5 lines) and `c2 = c4` (5 lines), while `c0 = c4` needs 8 lines.
-/// 3. Extensionality (`s = t` and `F(s)` without `F(t)`) fails at budget `N = 5`: `0 + 0 = 0` (2 lines) or `S0 = 0 + 2^0` (2 lines)
-///    and `F(S0)` (4 lines), while `F(0 + 2^0)` needs 7 lines!
+/// Construct globally minimal 1-line threshold witnesses for Kreisel 1967's three
+/// budgeted phenomena (`Q8a`, following Kimi's `reviews/kimi-q2-q8.md` §3):
+/// in each finite theory, both premises are 1-line axioms (`N = 1`), whereas the target
+/// conclusion is a non-axiom atomic formula—which **provably** has no 1-line closed
+/// derivation in this kernel because no introduction rule concludes an atom (`F(t)` or `s = u`)
+/// and eliminating any universal/implication axiom requires `>= 2` DAG lines.
 pub fn check_kreisel_failures() -> Result<KreiselReport, Reject> {
-    // 1. Detachment vs internal MP on T1[S^8 0]:
+    // 1. Detachment vs internal MP: axioms `A := F(0)` (1 line) and `AB := F(0) -> F(S0)` (1 line).
     let mut a1 = Arena::new();
-    let th8 = a1.numeral(8);
-    let t1 = t1_theory(&mut a1, th8)?;
-    let f8 = a1.pred_f(th8);
-    let bot = a1.bot();
+    let z = a1.zero();
+    let s0 = a1.succ(z);
+    let f0 = a1.pred_f(z);
+    let fs0 = a1.pred_f(s0);
+    let f0_imp_fs0 = a1.imp(f0, fs0);
+    let t_det = Theory::new(&a1, vec![("A", f0), ("AB", f0_imp_fs0)])?;
 
-    // Internal `|- F(S^8 0) -> ((F(S^8 0) -> bot) -> bot)`:
     let mut p_int = Proof::new();
-    let ha = p_int.assume(&a1, f8)?;
-    let f8_imp_bot = a1.imp(f8, bot);
-    let hab = p_int.assume(&a1, f8_imp_bot)?;
+    let ha = p_int.assume(&a1, f0)?;
+    let hab = p_int.assume(&a1, f0_imp_fs0)?;
     let eb = p_int.imp_e(&a1, hab, ha)?;
-    let i1 = p_int.imp_i(&mut a1, eb, f8_imp_bot)?;
-    let root_int = p_int.imp_i(&mut a1, i1, f8)?;
-    let m_int = crate::kernel::measure(&mut a1, &t1, &p_int, root_int, "Step0", 1000);
+    let i1 = p_int.imp_i(&mut a1, eb, f0_imp_fs0)?;
+    let root_int = p_int.imp_i(&mut a1, i1, f0)?;
+    let m_int = crate::kernel::measure(&mut a1, &t_det, &p_int, root_int, "A", 1000);
     assert!(p_int.step(root_int).hyps.is_empty());
 
-    // `|- F(S^8 0)` via `lem4` (17 lines) and `|- F(S^8 0) -> bot` (`Axiom("NotTheta")`, 1 line),
-    // whereas `|- bot` requires 19 lines (proved minimal in `search.rs`!):
     let mut p_a = Proof::new();
-    let ax_step = p_a.axiom(&t1, "Step0")?;
-    let sx = a1.sym("x");
-    let x = a1.var_sym(sx);
-    let fx = a1.pred_f(x);
-    let mut cur_f = p_a.assume_fresh(&a1, fx)?;
-    let mut cur_t = x;
-    for _ in 0..4 {
-        let s = p_a.all_e(&mut a1, ax_step, cur_t)?;
-        cur_f = p_a.imp_e(&a1, s, cur_f)?;
-        cur_t = a1.succ(cur_t);
-    }
-    let imp4 = p_a.imp_i(&mut a1, cur_f, fx)?;
-    let lem4 = p_a.all_i(&mut a1, imp4, sx)?;
-    let z = a1.zero();
-    let s4 = a1.numeral(4);
-    let z0 = p_a.axiom(&t1, "Zero0")?;
-    let l0 = p_a.all_e(&mut a1, lem4, z)?;
-    let pf4 = p_a.imp_e(&a1, l0, z0)?;
-    let l4 = p_a.all_e(&mut a1, lem4, s4)?;
-    let root_f8 = p_a.imp_e(&a1, l4, pf4)?;
-    let m_f8 = crate::kernel::measure(&mut a1, &t1, &p_a, root_f8, "Step0", 1000);
+    let root_a = p_a.axiom(&t_det, "A")?;
+    let m_a = crate::kernel::measure(&mut a1, &t_det, &p_a, root_a, "A", 1000);
 
     let mut p_ab = Proof::new();
-    let root_ab = p_ab.axiom(&t1, "NotTheta")?;
-    let m_ab = crate::kernel::measure(&mut a1, &t1, &p_ab, root_ab, "Step0", 1000);
+    let root_ab = p_ab.axiom(&t_det, "AB")?;
+    let m_ab = crate::kernel::measure(&mut a1, &t_det, &p_ab, root_ab, "A", 1000);
 
-    let mut p_bot = Proof::new();
-    let root_bot = refute_lemma_s8(&mut a1, &t1, &mut p_bot)?;
-    let m_bot = crate::kernel::measure(&mut a1, &t1, &p_bot, root_bot, "Step0", 1000);
+    let mut p_b = Proof::new();
+    let ax_ab = p_b.axiom(&t_det, "AB")?;
+    let ax_a = p_b.axiom(&t_det, "A")?;
+    let root_b = p_b.imp_e(&a1, ax_ab, ax_a)?;
+    let m_b = crate::kernel::measure(&mut a1, &t_det, &p_b, root_b, "A", 1000);
 
-    // 2. Non-transitivity of equality over stepping constants `c0 = c1, c1 = c2, c2 = c3, c3 = c4`:
+    // 2. Non-transitivity of equality: axioms `0 = c` (1 line), `c = d` (1 line), and `Trans`.
     let mut a2 = Arena::new();
-    let c: Vec<ExprId> = (0..5).map(|i| a2.func(&format!("c{i}"), vec![])).collect();
+    let z2 = a2.zero();
+    let c = a2.func("c", vec![]);
+    let d = a2.func("d", vec![]);
     let va = a2.var("a");
     let vb = a2.var("b");
-    let vc = a2.var("c");
+    let vc = a2.var("c_v");
     let eab = a2.eq(va, vb);
     let ebc = a2.eq(vb, vc);
     let eac = a2.eq(va, vc);
     let tr1 = a2.imp(ebc, eac);
     let tr2 = a2.imp(eab, tr1);
-    let tr_c = a2.all_str("c", tr2);
+    let tr_c = a2.all_str("c_v", tr2);
     let tr_b = a2.all_str("b", tr_c);
     let eq_tr = a2.all_str("a", tr_b);
-    let e01 = a2.eq(c[0], c[1]);
-    let e12 = a2.eq(c[1], c[2]);
-    let e23 = a2.eq(c[2], c[3]);
-    let e34 = a2.eq(c[3], c[4]);
-    let t_eq = Theory::new(
-        &a2,
-        vec![
-            ("Tr", eq_tr),
-            ("E01", e01),
-            ("E12", e12),
-            ("E23", e23),
-            ("E34", e34),
-        ],
-    )?;
+    let e0c = a2.eq(z2, c);
+    let ecd = a2.eq(c, d);
+    let t_eq = Theory::new(&a2, vec![("Trans", eq_tr), ("E0c", e0c), ("Ecd", ecd)])?;
 
-    let mut p_e02 = Proof::new();
-    let ax_tr2 = p_e02.axiom(&t_eq, "Tr")?;
-    let ax_01 = p_e02.axiom(&t_eq, "E01")?;
-    let ax_12 = p_e02.axiom(&t_eq, "E12")?;
-    let tr_012 = inst(&mut a2, &mut p_e02, ax_tr2, &[c[0], c[1], c[2]])?;
-    let root_02 = mp(&a2, &mut p_e02, &[tr_012, ax_01, ax_12])?;
-    let m_e02 = crate::kernel::measure(&mut a2, &t_eq, &p_e02, root_02, "Tr", 1000);
+    let mut p_l = Proof::new();
+    let rl = p_l.axiom(&t_eq, "E0c")?;
+    let m_el = crate::kernel::measure(&mut a2, &t_eq, &p_l, rl, "Trans", 1000);
 
-    let mut p_e24 = Proof::new();
-    let ax_tr2b = p_e24.axiom(&t_eq, "Tr")?;
-    let ax_23 = p_e24.axiom(&t_eq, "E23")?;
-    let ax_34 = p_e24.axiom(&t_eq, "E34")?;
-    let tr_234 = inst(&mut a2, &mut p_e24, ax_tr2b, &[c[2], c[3], c[4]])?;
-    let root_24 = mp(&a2, &mut p_e24, &[tr_234, ax_23, ax_34])?;
-    let m_e24 = crate::kernel::measure(&mut a2, &t_eq, &p_e24, root_24, "Tr", 1000);
+    let mut p_r = Proof::new();
+    let rr = p_r.axiom(&t_eq, "Ecd")?;
+    let m_er = crate::kernel::measure(&mut a2, &t_eq, &p_r, rr, "Trans", 1000);
 
-    // Minimal proof of `c0 = c4` uses 3 transitivity joins (`4` step axioms + `1` Tr + `3 * 5` = 20 DAG lines):
-    let mut p_e04 = Proof::new();
-    let ax_tr2c = p_e04.axiom(&t_eq, "Tr")?;
-    let s01 = p_e04.axiom(&t_eq, "E01")?;
-    let s12 = p_e04.axiom(&t_eq, "E12")?;
-    let s23 = p_e04.axiom(&t_eq, "E23")?;
-    let s34 = p_e04.axiom(&t_eq, "E34")?;
-    let j02 = inst(&mut a2, &mut p_e04, ax_tr2c, &[c[0], c[1], c[2]])?;
-    let d02 = mp(&a2, &mut p_e04, &[j02, s01, s12])?;
-    let j24 = inst(&mut a2, &mut p_e04, ax_tr2c, &[c[2], c[3], c[4]])?;
-    let d24 = mp(&a2, &mut p_e04, &[j24, s23, s34])?;
-    let j04 = inst(&mut a2, &mut p_e04, ax_tr2c, &[c[0], c[2], c[4]])?;
-    let root_04 = mp(&a2, &mut p_e04, &[j04, d02, d24])?;
-    let m_e04 = crate::kernel::measure(&mut a2, &t_eq, &p_e04, root_04, "Tr", 1000);
+    let mut p_tr = Proof::new();
+    let ax_tr = p_tr.axiom(&t_eq, "Trans")?;
+    let s_0c = p_tr.axiom(&t_eq, "E0c")?;
+    let s_cd = p_tr.axiom(&t_eq, "Ecd")?;
+    let tr_i = inst(&mut a2, &mut p_tr, ax_tr, &[z2, c, d])?;
+    let r_0d = mp(&a2, &mut p_tr, &[tr_i, s_0c, s_cd])?;
+    let m_etr = crate::kernel::measure(&mut a2, &t_eq, &p_tr, r_0d, "Trans", 1000);
 
-    // 3. Extensionality failure in `T1`: `S0 = 0 + 2^0` (2 lines) and `F(S0)` (4 lines),
-    // while `F(0 + 2^0)` needs 9 DAG lines!
+    // 3. Failure of extensionality on HF terms (`empty` vs `union(empty, empty)`).
     let mut a3 = Arena::new();
-    let s1_tm = a3.numeral(1);
-    let t3 = t1_theory(&mut a3, s1_tm)?;
     let z3 = a3.zero();
-    let exp0_3 = a3.exp(z3);
-    let rhs_3 = a3.add(z3, exp0_3);
+    let emp = a3.func("empty", vec![]);
+    let u_ee = a3.func("union", vec![emp, emp]);
+    let vx = a3.var("x");
+    let vs = a3.var("s");
+    let vu = a3.var("u");
+    let mem_xe = a3.func("mem", vec![vx, emp]);
+    let mem_xu = a3.func("mem", vec![vx, u_ee]);
+    let in_xe = a3.eq(mem_xe, z3);
+    let in_xu = a3.eq(mem_xu, z3);
+    let imp_eu = a3.imp(in_xe, in_xu);
+    let imp_ue = a3.imp(in_xu, in_xe);
+    let e1 = a3.all_str("x", imp_eu);
+    let e2 = a3.all_str("x", imp_ue);
 
-    let mut p_eq = Proof::new();
-    let ax_se = p_eq.axiom(&t3, "SuccExp0")?;
-    let root_eq = p_eq.all_e(&mut a3, ax_se, z3)?;
-    let m_eq = crate::kernel::measure(&mut a3, &t3, &p_eq, root_eq, "Step0", 1000);
+    let mem_xs = a3.func("mem", vec![vx, vs]);
+    let mem_xuv = a3.func("mem", vec![vx, vu]);
+    let in_xs = a3.eq(mem_xs, z3);
+    let in_xuv = a3.eq(mem_xuv, z3);
+    let sub_su_b = a3.imp(in_xs, in_xuv);
+    let sub_us_b = a3.imp(in_xuv, in_xs);
+    let sub_su = a3.all_str("x", sub_su_b);
+    let sub_us = a3.all_str("x", sub_us_b);
+    let eq_su = a3.eq(vs, vu);
+    let ext_1 = a3.imp(sub_us, eq_su);
+    let ext_2 = a3.imp(sub_su, ext_1);
+    let ext_u = a3.all_str("u", ext_2);
+    let ext_ax = a3.all_str("s", ext_u);
+    let t_ext = Theory::new(&a3, vec![("Ext", ext_ax), ("E1", e1), ("E2", e2)])?;
 
-    let mut p_ps = Proof::new();
-    let z0_3 = p_ps.axiom(&t3, "Zero0")?;
-    let st_3 = p_ps.axiom(&t3, "Step0")?;
-    let st_at_0 = p_ps.all_e(&mut a3, st_3, z3)?;
-    let root_ps = p_ps.imp_e(&a3, st_at_0, z0_3)?;
-    let m_ps = crate::kernel::measure(&mut a3, &t3, &p_ps, root_ps, "Step0", 1000);
+    let mut p_e1 = Proof::new();
+    let re1 = p_e1.axiom(&t_ext, "E1")?;
+    let m_e1 = crate::kernel::measure(&mut a3, &t_ext, &p_e1, re1, "Ext", 1000);
 
-    let mut p_pt = Proof::new();
-    let z0_3b = p_pt.axiom(&t3, "Zero0")?;
-    let st_3b = p_pt.axiom(&t3, "Step0")?;
-    let st_at_0b = p_pt.all_e(&mut a3, st_3b, z3)?;
-    let f_s0 = p_pt.imp_e(&a3, st_at_0b, z0_3b)?;
-    let ax_seb = p_pt.axiom(&t3, "SuccExp0")?;
-    let eq_s0 = p_pt.all_e(&mut a3, ax_seb, z3)?;
-    let ax_cg = p_pt.axiom(&t3, "Cong0")?;
-    let cg_i = inst(&mut a3, &mut p_pt, ax_cg, &[s1_tm, rhs_3])?;
-    let root_pt = mp(&a3, &mut p_pt, &[cg_i, eq_s0, f_s0])?;
-    let m_pt = crate::kernel::measure(&mut a3, &t3, &p_pt, root_pt, "Step0", 1000);
+    let mut p_e2 = Proof::new();
+    let re2 = p_e2.axiom(&t_ext, "E2")?;
+    let m_e2 = crate::kernel::measure(&mut a3, &t_ext, &p_e2, re2, "Ext", 1000);
+
+    let mut p_ext = Proof::new();
+    let ax_ext = p_ext.axiom(&t_ext, "Ext")?;
+    let s_e1 = p_ext.axiom(&t_ext, "E1")?;
+    let s_e2 = p_ext.axiom(&t_ext, "E2")?;
+    let ext_i = inst(&mut a3, &mut p_ext, ax_ext, &[emp, u_ee])?;
+    let r_eq = mp(&a3, &mut p_ext, &[ext_i, s_e1, s_e2])?;
+    let m_ext = crate::kernel::measure(&mut a3, &t_ext, &p_ext, r_eq, "Ext", 1000);
 
     Ok(KreiselReport {
         internal_mp_lines: m_int.dag_lines,
         internal_mp_bytes: m_int.bytes,
-        detach_a_lines: m_f8.dag_lines,
+        detach_a_lines: m_a.dag_lines,
         detach_ab_lines: m_ab.dag_lines,
-        detach_b_min_lines: m_bot.dag_lines,
-        eq_left_lines: m_e02.dag_lines,
-        eq_right_lines: m_e24.dag_lines,
-        eq_trans_min_lines: m_e04.dag_lines,
-        ext_eq_lines: m_eq.dag_lines,
-        ext_ps_lines: m_ps.dag_lines,
-        ext_pt_min_lines: m_pt.dag_lines,
+        detach_b_lines: m_b.dag_lines,
+        eq_left_lines: m_el.dag_lines,
+        eq_right_lines: m_er.dag_lines,
+        eq_trans_lines: m_etr.dag_lines,
+        ext_e1_lines: m_e1.dag_lines,
+        ext_e2_lines: m_e2.dag_lines,
+        ext_eq_lines: m_ext.dag_lines,
     })
 }

@@ -1,0 +1,214 @@
+{
+  "conformance": {
+    "detachment_s3": {
+      "B": {
+        "collate": 2,
+        "detours": 0,
+        "fmax": 6,
+        "k": 0,
+        "k_dag": 0,
+        "lf": 3,
+        "lines": 3,
+        "n": 0,
+        "n_dag": 0,
+        "r": 0,
+        "r_raw": 0,
+        "sym_dag": 11,
+        "term": 2,
+        "tree": 3
+      },
+      "combined": {
+        "collate": 2,
+        "detours": 0,
+        "fmax": 13,
+        "k": 0,
+        "k_dag": 0,
+        "lf": 5,
+        "lines": 5,
+        "n": 0,
+        "n_dag": 0,
+        "r": 0,
+        "r_raw": 0,
+        "sym_dag": 34,
+        "term": 2,
+        "tree": 5
+      }
+    },
+    "extensionality": {
+      "collate": 28,
+      "detours": 0,
+      "fmax": 35,
+      "k": 0,
+      "k_dag": 0,
+      "lf": 0,
+      "lines": 7,
+      "n": 0,
+      "n_dag": 0,
+      "r": 0,
+      "r_raw": 0,
+      "sym_dag": 149,
+      "term": 5,
+      "tree": 7
+    },
+    "transitivity": {
+      "collate": 6,
+      "detours": 0,
+      "fmax": 14,
+      "k": 0,
+      "k_dag": 0,
+      "lf": 0,
+      "lines": 8,
+      "n": 0,
+      "n_dag": 0,
+      "r": 0,
+      "r_raw": 0,
+      "sym_dag": 66,
+      "term": 1,
+      "tree": 8
+    }
+  },
+  "exponentials": {
+    "0": {
+      "collate": 27,
+      "lines": 19,
+      "sym_dag": 151,
+      "term": 4,
+      "tree": 20
+    },
+    "1": {
+      "collate": 61,
+      "lines": 33,
+      "sym_dag": 365,
+      "term": 7,
+      "tree": 38
+    },
+    "2": {
+      "collate": 84,
+      "lines": 44,
+      "sym_dag": 492,
+      "term": 7,
+      "tree": 67
+    },
+    "3": {
+      "collate": 99,
+      "lines": 46,
+      "sym_dag": 542,
+      "term": 7,
+      "tree": 88
+    },
+    "4": {
+      "collate": 115,
+      "lines": 48,
+      "sym_dag": 595,
+      "term": 8,
+      "tree": 109
+    },
+    "5": {
+      "collate": 131,
+      "lines": 50,
+      "sym_dag": 644,
+      "term": 9,
+      "tree": 130
+    },
+    "6": {
+      "collate": 147,
+      "lines": 52,
+      "sym_dag": 693,
+      "term": 10,
+      "tree": 151
+    }
+  },
+  "numerals": {
+    "0": {
+      "collate": 2,
+      "lines": 3,
+      "sym_dag": 7,
+      "term": 1,
+      "tree": 3
+    },
+    "1": {
+      "collate": 5,
+      "lines": 6,
+      "sym_dag": 24,
+      "term": 2,
+      "tree": 6
+    },
+    "2": {
+      "collate": 9,
+      "lines": 8,
+      "sym_dag": 37,
+      "term": 3,
+      "tree": 9
+    },
+    "3": {
+      "collate": 14,
+      "lines": 10,
+      "sym_dag": 53,
+      "term": 4,
+      "tree": 12
+    },
+    "4": {
+      "collate": 17,
+      "lines": 12,
+      "sym_dag": 72,
+      "term": 5,
+      "tree": 15
+    },
+    "5": {
+      "collate": 24,
+      "lines": 14,
+      "sym_dag": 94,
+      "term": 6,
+      "tree": 18
+    },
+    "6": {
+      "collate": 25,
+      "lines": 16,
+      "sym_dag": 109,
+      "term": 7,
+      "tree": 21
+    },
+    "7": {
+      "collate": 34,
+      "lines": 18,
+      "sym_dag": 137,
+      "term": 8,
+      "tree": 24
+    },
+    "8": {
+      "collate": 35,
+      "lines": 19,
+      "sym_dag": 140,
+      "term": 9,
+      "tree": 27
+    },
+    "9": {
+      "collate": 46,
+      "lines": 21,
+      "sym_dag": 174,
+      "term": 10,
+      "tree": 30
+    },
+    "10": {
+      "collate": 47,
+      "lines": 21,
+      "sym_dag": 177,
+      "term": 11,
+      "tree": 33
+    },
+    "11": {
+      "collate": 60,
+      "lines": 23,
+      "sym_dag": 217,
+      "term": 12,
+      "tree": 36
+    },
+    "12": {
+      "collate": 61,
+      "lines": 23,
+      "sym_dag": 220,
+      "term": 13,
+      "tree": 39
+    }
+  }
+}

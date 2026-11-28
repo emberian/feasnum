@@ -106,11 +106,14 @@ size under a stated symbol count.
 3. *In the ε-elimination recurrence on p. 501:* eliminating e₁ (b₁ critical formulas) leaves each eᵢ (i > 1) of the
    same rank r with up to bᵢ' = (b₁ + 1)bᵢ critical formulas (p. 501 line 4), so eliminating e₂ multiplies branches by
    b₂' + 1 = (b₁ + 1)b₂ + 1 rather than b₂ + 1. For b₁ = … = b_b = 1 the branch factor is Sylvester's product
-   2, 6, 42, 1806, 3263442, … (already 1806 > 2^10 = 1024 at b = 4, growing like c^(2^b) ≤ 2^(2^b)), and across r ≥ 2
-   ranks each round acts on the inflated critical count k₁ from the previous round rather than the original k, giving
-   tower height 2r (matching Nelson 18.1's 2τ and Buss 2.4.2's 2d + 2) rather than r. In Theorem 2.2b (p. 501 bottom),
-   A_i = [e*(2, i), e*(2, i+1)) has A₀ = [2, 4), so the witness cut must be x < e*(2, i) rather than ∃j < i (x ∈ A_j)
-   (which omits 0 and 1, falsifying F(0) and failing completely at i = 0).
+   2, 6, 42, 1806, 3263442, … (already 1806 > 2^10 = 1024 at b = 4, growing like c^(2^b) ≤ 2^(2^b)), and across R ≥ 2
+   occupied critical ranks each round acts on the inflated critical count k₁ from the previous round rather than the
+   original k, giving a valid sufficient upper bound W_R(k) of tower height 2R (matching Nelson 18.1's 2τ and Buss
+   2.4.2's 2d + 2; GPT-6.2 Astra, `reviews/astra-parikh-1971.md` §3). At actual critical rank R = 1, Astra (§4, prose
+   construction) proves double-exponential growth in k is genuinely attainable (m = 2^(2^20) > 2^H(102) at n = 1,
+   k ≤ 102) using uncharged propositional width, while whether a single tower indexed by the larger syntactic bound
+   r = 1 + max #Q(A) holds remains open. In Theorem 2.2b (p. 501 bottom), A_i = [e*(2, i), e*(2, i+1)) has A₀ = [2, 4),
+   so the witness cut must be x < e*(2, i) rather than ∃j < i (x ∈ A_j) (which omits 0 and 1, falsifying F(0)).
 
 **Q3b.** Mechanise the repaired Theorem 2.2a (with its true ε-elimination bound) and test whether any derivation in T₁
 can actually violate the printed n·e*(r, ½k(k+1)) once k = 0 and r ≥ 1 (item 2) are fixed, or whether Sylvester's

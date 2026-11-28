@@ -669,7 +669,8 @@ pub struct Measures {
     pub collate: u128,
     pub wdc_dag: bool,
     pub wdc_tree_depth_weight: Option<u64>,
-    pub arrow_closure_step0: Option<usize>,
+    /// Ground `Step0` instances reached under call-by-name detour normalisation (capped).
+    pub norm_step0: Option<usize>,
 }
 
 impl Measures {
@@ -883,8 +884,8 @@ pub fn measure(
     let bytes = crate::stream::encode_stream(arena, theory, proof, root).len();
     let wdc_dag = check_wdc_dag(arena, proof, &order);
     let wdc_tree_depth_weight = compute_tree_depth_weight(arena, proof, &order);
-    let arrow_closure_step0 =
-        compute_condition2_closure(arena, proof, root, step_ax_idx, closure_cap);
+    let norm_step0 =
+        compute_detour_norm_step0(arena, proof, root, step_ax_idx, closure_cap);
 
     Measures {
         bytes,
@@ -907,7 +908,7 @@ pub fn measure(
         collate,
         wdc_dag,
         wdc_tree_depth_weight,
-        arrow_closure_step0,
+        norm_step0,
     }
 }
 
@@ -1321,11 +1322,11 @@ fn apply_v_env(arena: &mut Arena, mut term: ExprId, v_env: &VEnv) -> ExprId {
     term
 }
 
-/// Evaluate the substitution-arrow closure (1961 Condition II / `DESIGNS.md` Design 3)
-/// by reducing `ImpI`/`AllI`/`AndI`/`IffI` detours iteratively on an explicit heap
-/// work-stack, collecting all ground instantiation terms fed to `Step0`.
-/// Returns `None` if reduction steps exceed `cap`.
-fn compute_condition2_closure(
+/// Count distinct ground instantiation terms fed to `Step0` under call-by-name
+/// detour normalisation (`ImpI`/`AllI`/`AndI`/`IffI` beta-reduction on an explicit
+/// heap work-stack). Note: this measures normalisation, not Esenin-Volpin's 1961
+/// p. 211 `F_p, G_p, H_p` arrow-product recurrence (implemented separately in `apparent.rs`).
+fn compute_detour_norm_step0(
     arena: &mut Arena,
     proof: &Proof,
     root: StepId,

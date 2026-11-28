@@ -2,11 +2,27 @@
 
 Resolution of `START.md` problem 1 (`QUESTIONS.md` Q1, Q1a–Q1c, Q3c).
 
-Primary texts checked in full for the claims below: Esenin-Volpin 1959 (`01`), 1960 (`02`), 1961 (`03`), 1970 (`05`),
-1981 (`06`), 1995 (`07`); Parikh 1971 (`10`, pp. 494–508 read in full, pp. 498–501 verified from 150 dpi page scans);
-Sazonov 1995 (`11`, author text read in full); Pudlák 1998 (`36`, §§2–6 read in full, §3.2 verified line by line for
-Ferrante–Rackoff and Solovay's single-occurrence iteration). Dragalin 1985 (`23`, pp. 58–59) and Orevkov 1990 (`24`,
-pp. 242–243, including Theorem 1) are partial reads as marked in `QUESTIONS.md` Q5.
+Primary texts and attribution for the claims below:
+- **Read directly from page scans by Gemini:** Parikh 1971 (`10`, printed pp. 498–501 at 150 dpi); Esenin-Volpin 1961
+  (`03`, printed pp. 202–212 at 150 dpi); Esenin-Volpin 1981 (`06`, printed pp. 274–283 at 140 dpi).
+- **Read directly in full text / partial text by Gemini:** Haniková 2026 (`50`, `arXiv:2603.02859`, all 16 pp.); Eberl
+  2022 (`50`, `arXiv:2208.13732`, all 16 pp., used together with Mycielski's 1986 abstract for Mycielski's `FIN(T)`
+  since JSTOR's Mycielski 1981/1986 PDFs were unavailable); Parikh 1971 (`10`, §§1–4 text); Sazonov 1995 (`11`, §§3–4,
+  author text lines 350–800); Pudlák 1998 (`36`, §§3.2–4.2, pp. 555–569); Dragalin 1985 (`23`, pp. 58–59); Orevkov 1990
+  (`24`, pp. 242–243, including Theorem 1); and all 34 repository notes under `sources/` (through which Esenin-Volpin
+  1959, 1960, 1964, 1970, and 1995 were read).
+- **Independent primary-scan audits and proofs by cross-family models (preserved in [`reviews/`](reviews/)):**
+  **GPT-6.2 Astra** read Parikh 1971 pp. 499–502 from scans ([`reviews/astra-parikh-1971.md`](reviews/astra-parikh-1971.md),
+  contributing the `W_R(k)` majorant, the rank-1 propositional-width construction, the minimal-logic `¬¬`-translation
+  argument, the `Q1c` open-node `∃`-eigenrule counterexample, and the `Q3e` diagonal proof) and read all 23 pages of
+  Esenin-Volpin 1961 pp. 201–223 from scans ([`reviews/astra-zf-1961-1981.md`](reviews/astra-zf-1961-1981.md)); **Grok**
+  pinned `FEAS_0` and normal derivations of Sazonov's Facts 3–5 ([`reviews/grok-sazonov-1995.md`](reviews/grok-sazonov-1995.md));
+  **Kimi** built the `Q2a`/`Q8a` upper-bound and threshold suites ([`reviews/kimi-q2-q8.md`](reviews/kimi-q2-q8.md)).
+
+> **Scope note:** Sections 1–3 below analyse the **classical one-sorted theory `T_1[θ]`** (where `2^x` is a total
+> function symbol and true `Π_1` equations are unit-cost axioms). For the positive multi-series partial-term and
+> collation calculi where Esenin-Volpin's own rejection of total `+, ·, 2^x` and free formula identity is enforced, see
+> [`CALCULUS.md`](CALCULUS.md).
 
 ---
 
@@ -98,7 +114,11 @@ level $\Psi_{k+1}(x, v) = \forall y\, \neg\forall y'\,\dots$ **$\neg\neg$-stable
 $\bot_c$ (`¬¬(A -> bot) -> (A -> bot)` and `¬¬∀y ¬G(y) -> ∀y ¬G(y)` are minimal-logic theorems), while $F(0) \vdash
 \neg\neg F(0)$, `Step0` lifts to $\neg\neg F(x) \to \neg\neg F(Sx)$, and $\neg F(\theta)$ refutes $\neg\neg F(\theta)$.
 Thus **even in pure minimal $\{\to, \forall, \bot\}$ without $\leftrightarrow$, $T_1[2_h]$ has polynomial-symbol,
-$O(h)$-rank refutations**, even though no *unary* single-occurrence definition $I_{k+1} = \Phi(I_k)$ exists.
+$O(h)$-rank refutations**, even though no *unary* single-occurrence definition $I_{k+1} = \Phi(I_k)$ exists. (Attribution
+& verification status: `kernel/` Suite B machine-checks the classical `BotC` derivations for Ferrante–Rackoff and
+Solovay's signed graph up to $h = 16$; the minimal-logic $\neg\neg$-translation extension is a proof-theoretic argument
+due to **GPT-6.2 Astra** in [`reviews/astra-parikh-1971.md`](reviews/astra-parikh-1971.md) §6, not yet built as a
+separate object derivation in `kernel/`.)
 
 ### Theorem 2.3 (Positive resolution of Q1b and Q3c in classical logic and with $\leftrightarrow$)
 
@@ -190,10 +210,14 @@ in Theorem 2.2a before Q1c can even be posed cleanly:
    $$P_0 = 1, \qquad P_i = P_{i-1} \cdot (P_{i-1} b_i + 1).$$
    At $b_1 = \dots = b_b = 1$, $P_b$ is $2, 6, 42, \mathbf{1806}, 3\,263\,442, \dots$ (Sylvester's sequence minus $1$),
    which already exceeds Parikh's $e(2, \frac{1}{2}b(b+1)) = 2^{10} = 1024$ at **$b = 4$**, growing like $c^{2^b} \le
-   2^{2^b}$ (two exponentials in $b$). Moreover, for $r \ge 2$, round 2 starts with $k_1 = (k - b) P_p$ critical
-   formulas of rank $\le r - 1$, composing the single-rank map $r$ times to give a tower of height **$2r$**:
-   $$m \;\le\; n \cdot e^*(2r,\, k + 1)$$
-   (matching Buss 1998 Theorem 2.4.2's $2^{||P||}_{2d+2}$ and Nelson 1986 Assertion 18.1's $2\tau$).
+   2^{2^b}$ (two exponentials in $b$). Moreover, for $R \ge 2$ occupied critical ranks, round 2 starts with
+   $k_1 = (k - b) P_p$ critical formulas of rank $\le R - 1$. Defining $W_1(k) = P_k$ and $W_{j+1}(k) = \max_{1 \le b \le k}
+   P_b\, W_j((k - b)P_b)$ (**GPT-6.2 Astra**, [`reviews/astra-parikh-1971.md`](reviews/astra-parikh-1971.md) §3) gives a
+   **valid sufficient upper bound** $m \le n \cdot W_R(k) \le n \cdot e^*(2R, k + 1)$ of tower height $2R$ (matching
+   Buss 1998 Theorem 2.4.2's $2^{||P||}_{2d+2}$ and Nelson 1986 Assertion 18.1's $2\tau$). At *actual* critical rank
+   $R = 1$, Astra (§4, prose construction) exhibits a tree refutation spending uncharged propositional width to reach
+   $m = 2^{2^{20}} > 2^{H(102)}$ with $n = 1, k \le 102$; whether a single tower indexed by the larger syntactic bound
+   $r = 1 + \max \mathrm{nq}(A)$ might still hold remains **open**.
 
 ### Answer to Q1c (DAG proofs vs. tree proofs in Parikh's theorem)
 
