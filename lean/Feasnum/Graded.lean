@@ -155,6 +155,17 @@ def GradeFits (M : Stage) (s : SortId) : Option Nat → Nat → Prop
 def InRange (M : Stage) (b : Slot) (n : Nat) : Prop :=
   Fits (M.cap b.sort) n ∧ GradeFits M b.sort b.grade n
 
+theorem Fits.zero (c : Option Nat) : Fits c 0 := by
+  cases c with
+  | none => trivial
+  | some c => exact Nat.zero_le c
+
+theorem zero_inRange (M : Stage) (b : Slot) : InRange M b 0 := by
+  obtain ⟨s,g⟩ := b
+  cases g with
+  | none => exact ⟨Fits.zero _,trivial⟩
+  | some w => exact ⟨Fits.zero _,Fits.zero _⟩
+
 theorem InRange.down (h : InRange M b n) (le : k ≤ n) : InRange M b k := by
   obtain ⟨s,g⟩ := b
   cases g with
@@ -292,6 +303,12 @@ inductive D (T : Theory) : {Γ : List Slot} → List (Form Γ) → Form Γ → T
   | numAdd {s : SortId} {n k : Nat} :
       D T H (.mem (full s) (.add (.num n) (.num k))) →
       D T H (.eq (.add (.num (s := s) n) (.num k)) (.num (n+k)))
+  /-- Every range is an initial segment, so it contains `0`. -/
+  | memZero {b : Slot} : D T H (.mem b (.num 0))
+  /-- The inclusion is strict, and on a numeral that it carries into `N` it is that numeral. -/
+  | memIota {t : Term Γ .K} : D T H (.mem (full .N) (.iota t)) → D T H (.mem (full .K) t)
+  | numIota {n : Nat} :
+      D T H (.mem (full .N) (.iota (.num n))) → D T H (.eq (.iota (.num n)) (.num (s := .N) n))
   | allI {a : Form (b::Γ)} : D T (H.map wk) a → D T H (.all b a)
   | allE {a : Form (b::Γ)} {t : Term Γ b.sort} :
       D T H (.all b a) → D T H (.mem b t) → D T H (a.sub (single t))
@@ -385,6 +402,17 @@ theorem sound {a : Form Γ} (d : D T H a) (model : ValidTheory T M) (ρ : Env Γ
     obtain ⟨y,hy,hc⟩ := Option.bind_eq_some_iff.mp rest
     obtain ⟨_,rfl⟩ := clip_some.mp hx
     obtain ⟨_,rfl⟩ := clip_some.mp hy
+    obtain ⟨hf,rfl⟩ := clip_some.mp hc
+    exact ⟨_,h,clip_of_fits hf⟩
+  | memZero => exact holds_mem_num.mpr (zero_inRange _ _)
+  | memIota _ ih =>
+    obtain ⟨v,h,_⟩ := ih ρ g hyps
+    obtain ⟨x,hx,_⟩ := Option.bind_eq_some_iff.mp h
+    exact ⟨x,hx,eval_bound _ g hx,trivial⟩
+  | numIota _ ih =>
+    obtain ⟨v,h,_⟩ := ih ρ g hyps
+    obtain ⟨x,hx,hc⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨_,rfl⟩ := clip_some.mp hx
     obtain ⟨hf,rfl⟩ := clip_some.mp hc
     exact ⟨_,h,clip_of_fits hf⟩
   | allI _ ih => intro v hv; exact ih _ (good_extend g hv) (wk_hyps hyps)
@@ -668,11 +696,16 @@ def successor (w : Nat) : Form Γ := .all (K w) (.ex (K (w+1))
 def landing : Form Γ := .all (full .K) (.ex (full .N)
   (.eq (.var .here) (.expKN (.var (.there .here)))))
 
+/-- Every event of `K` has a counterpart in `N`. -/
+def inclusion : Form Γ := .all (full .K) (.ex (full .N)
+  (.eq (.var .here) (.iota (.var (.there .here)))))
+
 /-- `ok w`: the successor axiom at grade `w` may be used. -/
 inductive T1 (m : Nat) (ok : Nat → Prop) : {Γ : List Slot} → Form Γ → Prop where
   | base : T1 m ok (baseAx m)
   | step (h : ok w) : T1 m ok (successor w)
   | exp : T1 m ok landing
+  | incl : T1 m ok inclusion
 
 /-- Graded addition at unit cost: the sum of two events of grade `w` is an
     event of grade `w+1`. Esenin-Volpin's premise (b) is the refusal of this. -/
@@ -767,6 +800,11 @@ theorem t1_valid (hok : ∀ w, ok w → w ∈ G) (base : m ≤ r 0) (grow : ∀ 
     refine ⟨2^v,⟨trivial,trivial⟩,2^v,rfl,?_⟩
     show clip none (2^v) = some (2^v)
     exact clip_of_fits trivial
+  | incl =>
+    intro v _
+    refine ⟨v,⟨trivial,trivial⟩,v,rfl,?_⟩
+    show clip none v = some v
+    exact clip_of_fits trivial
 
 theorem add_valid (hok : ∀ w, ok w → w ∈ G) (grow : ∀ i, 2 * r i ≤ r (i+1)) :
     ValidTheory (AddStep ok) (stageOf r hr G) := by
@@ -826,6 +864,15 @@ theorem feasibility_lower_bound {m n : Nat} {G : List Nat} {X : Theory}
     (d : D (Plus (T1 m (· ∈ G)) X) ([] : List (Form [])) (reaches n)) : n ≤ m + G.length :=
   reaches_bound (r := linear m) (hr := linear_mono m)
     (sound_closed d (valid_plus (t1_valid_linear (fun _ h => h)) hX))
+
+/-- The general form, for any theory `X` and any growth sequence `r`: if `X`
+    holds in the stage built from `r` and `G`, a derivation from `X` that `K`
+    reaches `n` exists only if `n ≤ r |G|`. For graded exponentiation into `K`
+    the sequence is a tower. -/
+theorem growth_upper_bound {X : Theory} {r : Nat → Nat} {hr : ∀ i j, i ≤ j → r i ≤ r j}
+    {G : List Nat} {n : Nat} (hX : ValidTheory X (stageOf r hr G))
+    (d : D X ([] : List (Form [])) (reaches n)) : n ≤ r G.length :=
+  reaches_bound (sound_closed d hX)
 
 /-- The postulate "`K` does not reach `θ`" can be added without contradiction
     by any proof using fewer than `θ - m` distinct successor grades. -/
@@ -923,6 +970,31 @@ theorem arrived_iff (m k w n : Nat) :
     obtain ⟨d⟩ := chain m k (min w k) (Nat.min_le_right ..)
     exact ⟨.memNum (by omega) (.memUp (Nat.min_le_left ..) d)⟩
 
+/-- From `n ∈ K`, by the inclusion axiom: `K` reaches `n`. One axiom leaf. -/
+theorem reaches_of_mem {T : Theory} (law : ∀ {Γ}, T (inclusion (Γ := Γ)))
+    (d : D T ([] : List (Form [])) (.mem (full .K) (.num n))) :
+    Nonempty (D T ([] : List (Form [])) (reaches n)) := by
+  have st : D T ([] : List (Form [])) (.ex (full .N) (.eq (.var .here) (.iota (.num n)))) :=
+    D.allE (D.law law) d
+  have df : D T ([] : List (Form [])) (.mem (full .N) (.iota (.num n))) := by
+    refine D.exE (c := .mem (full .N) (.iota (.num n))) st ?_
+    exact .strictR (t := @Term.var [full .N] (full .N) .here) (.hyp (List.mem_cons_self ..))
+  exact ⟨D.exI (b := full .K) (a := .eq (.iota (.var .here)) (.num n)) (t := .num n) (.numIota df) d⟩
+
+/-- **Exactness for reaching.** With successor axioms at the grades `0..k-1`,
+    "`K` reaches `n`" is derivable exactly when `n ≤ m + k`. -/
+theorem reaches_iff (m k n : Nat) :
+    Nonempty (D (T1 m (· < k)) ([] : List (Form [])) (reaches n)) ↔ n ≤ m + k := by
+  constructor
+  · rintro ⟨d⟩
+    have v : ValidTheory (T1 m (· < k)) (stageOf (linear m) (linear_mono m) (List.range k)) :=
+      t1_valid_linear (fun x h => List.mem_range.mpr h)
+    have h := reaches_bound (r := linear m) (hr := linear_mono m) (sound_closed d v)
+    simp [linear] at h; exact h
+  · intro h
+    obtain ⟨d⟩ := (arrived_iff m k k n).mpr ⟨h,h⟩
+    exact reaches_of_mem .incl (.memFull d)
+
 /-- With unit-cost addition, `k` adder axioms take the base `m` to `m·2^k`. -/
 theorem doubling_chain (m k j : Nat) (le : j ≤ k) :
     Nonempty (D (Plus (T1 m (· < k)) (AddStep (· < k))) ([] : List (Form []))
@@ -978,6 +1050,9 @@ def D.laws : D T H a → Nat
   | .memNum _ d => d.laws
   | .numSucc d => d.laws
   | .numAdd d => d.laws
+  | .memZero => 0
+  | .memIota d => d.laws
+  | .numIota d => d.laws
   | .allI d => d.laws
   | .allE d e => d.laws + e.laws
   | .exI d e => d.laws + e.laws
@@ -1016,6 +1091,7 @@ theorem restrict {X : (Nat → Prop) → Theory}
       cases h with
       | base => exact ⟨[],Nat.zero_le _,fun _ _ => ⟨.law (.inl .base)⟩⟩
       | exp => exact ⟨[],Nat.zero_le _,fun _ _ => ⟨.law (.inl .exp)⟩⟩
+      | incl => exact ⟨[],Nat.zero_le _,fun _ _ => ⟨.law (.inl .incl)⟩⟩
       | @step w _ =>
         exact ⟨[w],Nat.le_refl _,fun G' sub => ⟨.law (.inl (.step (sub w (List.mem_cons_self ..))))⟩⟩
     | inr h =>
@@ -1038,17 +1114,20 @@ theorem restrict {X : (Nat → Prop) → Theory}
   | memNum le _ ih => exact un ih fun _ ⟨p⟩ => ⟨.memNum le p⟩
   | numSucc _ ih => exact un ih fun _ ⟨p⟩ => ⟨.numSucc p⟩
   | numAdd _ ih => exact un ih fun _ ⟨p⟩ => ⟨.numAdd p⟩
+  | memZero => exact ⟨[],Nat.zero_le _,fun _ _ => ⟨.memZero⟩⟩
+  | memIota _ ih => exact un ih fun _ ⟨p⟩ => ⟨.memIota p⟩
+  | numIota _ ih => exact un ih fun _ ⟨p⟩ => ⟨.numIota p⟩
   | allI _ ih => exact un ih fun _ ⟨p⟩ => ⟨.allI p⟩
   | allE _ _ ih jh => exact bin ih jh fun _ ⟨p⟩ ⟨q⟩ => ⟨.allE p q⟩
   | exI _ _ ih jh => exact bin ih jh fun _ ⟨p⟩ ⟨q⟩ => ⟨.exI p q⟩
   | exE _ _ ih jh => exact bin ih jh fun _ ⟨p⟩ ⟨q⟩ => ⟨.exE p q⟩
   | carnap N _ _ ih jh => exact bin ih jh fun _ ⟨p⟩ ⟨q⟩ => ⟨.carnap N p q⟩
 
-/-- Everything true whenever the long series is all of ℕ, whatever the short
-    series is: total successor, addition, multiplication and exponentiation on
-    `N`, a total inclusion `ι : K → N`, every true first-order sentence about
-    `N`, and every guarded law of the partial operations on `K`. This is the
-    assumption Esenin-Volpin calls Trad for the long series. -/
+/-- Every formula true in all stages whose long series is all of ℕ, whatever
+    the short series is. It contains the 1961 postulate Trad (`2^n` everywhere
+    defined on `N`, `trad_exp_total`) and far more: total arithmetic on `N`,
+    every true first-order sentence about `N`, every law of the partial
+    operations on `K` that holds for every length of `K`. -/
 def TradTruths : Theory :=
   fun {Γ} (a : Form Γ) => ∀ (M : Stage), M.cap .N = none → (∀ w, M.rng .N w = none) →
     ∀ (ρ : Env Γ), Good M ρ → Holds M ρ a
@@ -1076,6 +1155,14 @@ theorem trad_iota_total :
   intro M hN _ ρ _ v _
   refine ⟨v,⟨by show Fits (M.cap .N) v; rw [hN]; trivial,trivial⟩,v,rfl,?_⟩
   show clip (M.cap .N) v = some v
+  rw [hN]; exact clip_of_fits trivial
+
+/-- The 1961 postulate Trad, "`2^n` is everywhere defined in `N`", is among them. -/
+theorem trad_exp_total :
+    TradTruths (Γ := []) (.all (full .N) (.mem (full .N) (.expN (.var .here)))) := by
+  intro M hN _ ρ _ v _
+  refine ⟨2^v,?_,by show Fits (M.cap .N) (2^v); rw [hN]; trivial,trivial⟩
+  show clip (M.cap .N) (2^v) = some (2^v)
   rw [hN]; exact clip_of_fits trivial
 
 theorem trad_succ_total :
@@ -1136,6 +1223,9 @@ theorem t1_valid_unbounded : ValidTheory (T1 m ok) unbounded := by
   | exp =>
     intro v _
     exact ⟨2^v,⟨trivial,trivial⟩,2^v,rfl,clip_of_fits (c := none) trivial⟩
+  | incl =>
+    intro v _
+    exact ⟨v,⟨trivial,trivial⟩,v,rfl,clip_of_fits (c := none) trivial⟩
 
 theorem hasLast_underivable {m : Nat} {ok : Nat → Prop} : ¬ Nonempty (D (T1 m ok) [] hasLast) := by
   rintro ⟨d⟩

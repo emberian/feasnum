@@ -1,6 +1,7 @@
 import Feasnum.Graded
 import Feasnum.Sazonov
 import Feasnum.Parikh
+import Feasnum.ZfTransfer
 
 /-- A negative control is a positive kernel proof of the stated failure. -/
 local macro "#tooth " witness:term " against " claim:term : command =>
@@ -53,6 +54,8 @@ open Parikh in
 #print axioms Graded.feasibility_lower_bound
 #print axioms Graded.short_consistent
 #print axioms Graded.arrived_iff
+#print axioms Graded.reaches_iff
+#print axioms Graded.growth_upper_bound
 #print axioms Graded.step_term
 #print axioms Graded.reach_needs_laws
 #print axioms Graded.doubling_upper_bound
@@ -91,4 +94,25 @@ open Parikh in
 #print axioms Parikh.Teeth.zero_charge_refutation
 #print axioms Parikh.Teeth.jump_sound
 #print axioms Parikh.Teeth.rank_zero_witness
+#print axioms ZfTransfer.star_cut_iff
+#print axioms ZfTransfer.star_coarser_at_top
+#print axioms ZfTransfer.incoming_identity
+#print axioms ZfTransfer.q_gives_coext_replacement
+#print axioms ZfTransfer.sim_deg
+#print axioms ZfTransfer.sim_iff_ext
+#print axioms ZfTransfer.empty_seeds_identified
+#print axioms ZfTransfer.replacement_iff
+#print axioms ZfTransfer.fixed_cost_iff
+#print axioms ZfTransfer.T_graded_iff
+#print axioms ZfTransfer.T_no_fixed_cost
+#print axioms ZfTransfer.singleton_image_escapes
+#print axioms ZfTransfer.cut_replacement_iff
+#print axioms ZfTransfer.sp1_fails
+#print axioms ZfTransfer.sp2_fails
+#print axioms ZfTransfer.sp1_exi
+#print axioms ZfTransfer.sp2_uni
+#print axioms ZfTransfer.ext_reduction
+#print axioms ZfTransfer.ext_schema_collapse
+#print axioms ZfTransfer.ca_ext_iff
+#print axioms ZfTransfer.ca_least_weight
 end Feasnum

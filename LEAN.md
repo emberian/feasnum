@@ -1,8 +1,8 @@
 # Finite stages, FEAS and the Parikh bound in Lean
 
-From `lean/`, run `lake build` with the pinned Lean 4.36.0 toolchain. The three modules (`Graded`, `Sazonov`,
-`Parikh`) import only `Init`. The umbrella `Feasnum.lean` checks nine negative controls and prints the axioms of 44
-theorems and proof objects. `lake env leanchecker Feasnum` replays the kernel checks.
+From `lean/`, run `lake build` with the pinned Lean 4.36.0 toolchain. The four modules (`Graded`, `Sazonov`,
+`Parikh`, `ZfTransfer`) import only `Init`. The umbrella `Feasnum.lean` checks nine negative controls and prints the
+axioms of 67 theorems and proof objects. `lake env leanchecker Feasnum` replays the kernel checks.
 
 Measured on the build box at the commit that introduced `Graded.lean`: a clean `lake build` took 14.3 s wall and
 29.2 s CPU (user plus system, including Lake) with a peak of 0.8 GB; the build directory is 12 MB.
@@ -21,8 +21,9 @@ each grade a bound that grows with the grade. [Graded.lean](lean/Feasnum/Graded.
 | `stage_complete`, `bounded_countermodel` | For a stage with finite series: a closed sequent of the full first-order language is derivable from the stage's signed atomic diagram exactly when it is true in the stage. This is the textbook fact that a finite structure with names for its elements is axiomatised by its diagram and domain closure. The biconditional is proved classically. |
 | `hasLast_finite`, `hasLast_underivable` | "`K` has a last event" holds in every stage with finite `K` and is not derivable from the graded theory. Truth in all finite stages is strictly more than derivability. |
 | `t1_valid`, `add_valid` | The graded theory, and graded addition, hold in the stage built from a growth sequence `r` and a list `G` of grades: grade `w` is `0..r(#{g ∈ G : g < w})`. |
-| `feasibility_lower_bound`, `reach_needs_laws` | A derivation that `K` reaches `n` from the base `m`, successor axioms at the grades in `G` and any axioms true in the stage `0..m+|G|` exists only if `n ≤ m + |G|`. With the successor axiom at every grade and every sentence true whenever `N` is all of ℕ as axioms, such a derivation has at least `n − m` axiom leaves. Stripped of names: a theory whose only range-extending axioms are `|G|` unit steps has a model of size `m + |G|`. |
-| `arrived_iff` | With successor axioms at grades `0..k−1`: `n ∈ (K,w)` is derivable iff `n ≤ m + w` and `n ≤ m + k`. |
+| `feasibility_lower_bound`, `reach_needs_laws` | A derivation that `K` reaches `n` from the base `m`, successor axioms at the grades in `G` and any axioms true in the stage `0..m+|G|` exists only if `n ≤ m + |G|`. With the successor axiom at every grade and, as axioms, every formula true in all stages whose long series is all of ℕ, such a derivation has at least `n − m` axiom leaves. Stripped of names: a theory whose only range-extending axioms are `|G|` unit steps has a model whose short series is `0..m+|G|`. |
+| `reaches_iff`, `arrived_iff` | With successor axioms at grades `0..k−1`: "`K` reaches `n`" is derivable iff `n ≤ m + k`; `n ∈ (K,w)` is derivable iff `n ≤ m + w` and `n ≤ m + k`. |
+| `growth_upper_bound` | For any theory true in the stage built from a growth sequence `r` and a list `G`: "`K` reaches `n`" is derivable only if `n ≤ r(|G|)`. |
 | `short_consistent` | `¬(K reaches θ)` is consistent with the successor axioms at the grades in `G` when `m + |G| < θ`. |
 | `doubling_upper_bound`, `doubling_chain`, `reach_needs_laws_doubling` | With graded addition at unit cost the bound is `n ≤ (m+1)·2^{|G|}`, and `m·2^k` is derived from `k` adder axioms. |
 | `step_term` | The 1981 successor arrow as a derived rule: `t ∈ (K,w)` and the step axiom at `w` give `S t ∈ (K,w+1)`. |
@@ -35,6 +36,11 @@ base 1 with two adders, underivable with two successor axioms).
 
 `Graded.lean` replaces `MsptSemantics.lean` (instantiation certified by a syntactic arrow grammar; completeness only
 for quantifier-free sequents) and `RangeAudit.lean` (arithmetic lemmas about `≤` on ℕ under suggestive names).
+
+## Set-theoretic transfer
+
+[ZfTransfer.lean](lean/Feasnum/ZfTransfer.lean) is described, theorem by theorem, in [ZF.md](ZF.md), section "Where
+the transfer breaks". Its header lists which statements are textbook facts.
 
 ## Q4a–Q4c · Sazonov
 

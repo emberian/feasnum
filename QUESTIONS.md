@@ -340,7 +340,7 @@ condition II, which nobody has computed for any derivation.
 total) and literal 1961 `F_p, G_p, H_p` produces **151** distinct arrow texts on the DAG (**300** on the tree, max token
 length **28**, `6,880` total ticks), so **syntactic collation and arrow count alone leave the contradiction real and cheap**—what
 blocks it is **Condition I/II partial-term designation + arrow-graded ranges (`MSPT`)**, where `T₁`'s analogue has sound
-finite models (`MsptSemantics.lean`).
+finite models (`short_consistent` in `lean/Feasnum/Graded.lean`).
 
 **Q9c. The kernel's own consistency.** Pudlák 1986 (`32`): for A ⊇ Q, no proof of Con_A(n̄) of length n^ε
 (Theorem 3.1), and for sequential schematically axiomatised A a proof of length p(n) (Theorem 5.5); ε and p are not

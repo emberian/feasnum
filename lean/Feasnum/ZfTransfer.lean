@@ -1009,7 +1009,7 @@ theorem ca_succ_iff (m w g k : Nat) : Ca m w (SuccEx m g k) ↔ w + k ≤ g := b
 
 /-- The ext-property of 1981 p. 304 for this presentation: it extends from `b` to `c` with the
 witness weight kept exactly when the presentation was vacuous (`g < b + k`) or the witness
-already had the slack (`c + k ≤ g`). Arithmetic; it restates `RangeAudit.iterIff`. -/
+already had the slack (`c + k ≤ g`). Arithmetic. -/
 theorem ca_ext_iff (m b c g k : Nat) :
     (Ca m b (SuccEx m g k) → Ca m c (SuccEx m g k)) ↔ (g < b + k ∨ c + k ≤ g) := by
   rw [ca_succ_iff, ca_succ_iff]

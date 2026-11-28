@@ -51,7 +51,8 @@ Propositional rules and `∀I`, `∃E` are the usual ones. The rules that differ
 | `memFull` | `t ∈ b` | `E(t)` |
 | `memSucc`, `memAdd`, `memNum` | `S t ∈ b`; `t + u ∈ b`; `n ∈ b` and `k ≤ n` | `t ∈ b`; `t ∈ b ∧ u ∈ b`; `k ∈ b` |
 | `refl`, `strictL/R`, `substEq` | `t ∈ b`; `t = u`; `t = u` and `A[t]` | `t = t`; `E(t)`, `E(u)`; `A[u]` |
-| `numSucc`, `numAdd` | `E(S n)`; `E(n + k)` | `S n = n+1`; `n + k = n+k` |
+| `numSucc`, `numAdd`, `numIota` | `E(S n)`; `E(n + k)`; `E(ι n)` | `S n = n+1`; `n + k = n+k`; `ι n = n` |
+| `memZero`, `memIota` | none; `E(ι t)` | `0 ∈ b`; `E(t)` |
 | `carnap` | `(i ∈ b → A[i])` for each `i = 0..N`, and `¬(N+1 ∈ b)` | `∀x^b A` |
 
 The second premise of `allE` and `exI` is a derivation in the calculus. Wave one printed the rule with the premise
@@ -75,6 +76,10 @@ A **stage** assigns to each series an initial segment of ℕ (finite, or all of 
 initial segment that grows with the grade. Operations are the usual ones cut off at the end of the series; a term
 denotes when every intermediate value fits. `t ∈ b` holds when `t` denotes a value inside both the series and the
 range of the grade. Quantifiers range over the slot's range.
+
+That ranges are initial segments is a stipulation of the semantics, and `carnap`, `memSucc`, `memAdd`, `memNum` and
+`memZero` are sound because of it: if a range could have a gap, exhausting `0..N` and excluding `N+1` would not
+exhaust it. Esenin-Volpin's ranges are initial parts of a process (1981 pp. 279–282).
 
 ### 2.4 The Rust checker is a different formulation
 
@@ -104,20 +109,22 @@ stage `K = N = ℕ` is a model. So truth in all finite stages is strictly more t
 calculus sound in ℕ.
 
 **The graded theory.** Axioms, for a base `m`: `m ∈ (K,0)`; for each permitted grade `w`,
-`∀x^{K w} ∃y^{K w+1} (y = S x)`; `∀x^K ∃y^N (y = exp x)`. No axiom says that `K` is short.
+`∀x^{K w} ∃y^{K w+1} (y = S x)`; `∀x^K ∃y^N (y = exp x)`; `∀x^K ∃y^N (y = ι x)`. No axiom says that `K` is short.
 
 **Lower bound** (`feasibility_lower_bound`, `reach_needs_laws`). Let "`K` reaches `n`" be `∃x^K (ι x = n)`. From the
 graded theory with successor axioms at the grades in a list `G`, plus any further axioms true in the stage described
 next, a derivation that `K` reaches `n` exists only if `n ≤ m + |G|`. Consequently, in the theory with the successor
-axiom at every grade, plus as axioms everything true whenever `N` is all of ℕ (total arithmetic on `N`, a total
-inclusion `ι`, all true sentences about `N`: Esenin-Volpin's Trad), any derivation that `K` reaches `n` has at least
-`n − m` axiom leaves. Derivations are trees with cut (`→I`/`→E` on arbitrary formulas) and with `carnap`.
-*Without the names:* a theory whose only range-extending axioms are `|G|` unit steps has a model of size `m + |G|`;
-the theorem is soundness applied to that model. The same shape as Parikh's Theorem 2.2 and as the 1961 plan ("a
-model in which all theorems with proofs of length ≤ l₀ are true").
+axiom at every grade, plus as axioms every formula true in all stages whose long series is all of ℕ (`TradTruths`:
+this contains the 1961 postulate Trad, "`2^n` is everywhere defined in `N`", and far more, including every true
+first-order sentence about `N`), any derivation that `K` reaches `n` has at least `n − m` axiom leaves. Derivations are
+trees with cut (`→I`/`→E` on arbitrary formulas) and with `carnap`; 1981 p. 276 also takes deductions as trees.
+*Without the names:* a theory whose only range-extending axioms are `|G|` unit steps has a model in which the short
+series is `0..m+|G|` (and the long one is all of ℕ); the theorem is soundness applied to that model. The same shape as
+Parikh's Theorem 2.2.
 
-**Exactness** (`arrived_iff`). With successor axioms at grades `0..k−1`, `n ∈ (K,w)` is derivable exactly when
-`n ≤ m + min(w,k)`.
+**Exactness** (`reaches_iff`, `arrived_iff`). With successor axioms at grades `0..k−1`, "`K` reaches `n`" is
+derivable exactly when `n ≤ m + k`, and `n ∈ (K,w)` exactly when `n ≤ m + min(w,k)`. So the lower bound is not
+vacuous and not improvable: `k` successor axioms and one use of the inclusion axiom reach `m + k`.
 
 **The postulate is free below the bound** (`short_consistent`). Adding `¬(K reaches θ)` as an axiom is consistent
 with the successor axioms at the grades in `G` whenever `m + |G| < θ`.
@@ -125,9 +132,13 @@ with the successor axioms at the grades in `G` whenever `m + |G| < θ`.
 **What the bound depends on** (`doubling_upper_bound`, `doubling_chain`, `reach_needs_laws_doubling`). Add graded
 addition at unit cost, `∀x^{K w} ∀y^{K w} ∃z^{K w+1} (z = x + y)`. Then a derivation that `K` reaches `n` exists only
 if `n ≤ (m+1)·2^{|G|}`, and `m·2^k ∈ (K,k)` is derived from `k` such axioms. With `m = 1`, `2^1024` is reached with
-1,024 adder axioms. The stage used is the one of 1981 p. 293: range of grade `w` = `φ^w(m)` for a majorant `φ`
-of the admitted functions (`stageOf` takes the sequence `i ↦ φ^i(m)` as a parameter; `φ(e) = e+1` and `φ(e) = 2e` are
-the two instances proved).
+1,024 adder axioms. The stage is built from a growth sequence `r` and the list `G`: the range of grade `w` is
+`0..r(c)` where `c` counts the entries of `G` below `w`. For `G = 0..k−1` and `r(i) = φ^i(m)` this is the
+construction of 1981 p. 293 (ranges defined by iterating a majorant `φ` of the admitted functions). `growth_upper_bound`
+states the bound for any `r` and any theory true in that stage; `φ(e) = e+1` and `φ(e) = 2e` are the two instances
+worked out with matching derivations. For graded exponentiation into `K` (`∀x^{K w} ∃y^{K w+1} (ι y = exp x)`) the
+sequence is a tower, and `k` axioms reach a tower of height `k`. So the bound is a statement about which operations
+a theory closes at unit grade cost, not about proof length as such.
 
 ### 3.1 What this does and does not vindicate in Esenin-Volpin
 
@@ -139,10 +150,13 @@ Vindicated, for this calculus:
 2. *1961 p. 204, premise (b):* the result needs `+` on `K` to be partial. With addition closed at unit cost the
    bound becomes exponential and `2^1024` is reached in 1,024 steps. So the refusal of total `+` is doing the work,
    and exactly that much work.
-3. *1961 p. 206, the plan of the consistency proof:* "a model in which all theorems whose proofs have length ≤ l₀ are
-   true" exists for the arithmetic of one short series, with model size computed from the proof.
-4. *1981 pp. 280–288:* ranges semi-closed under the arrows of a proof exist, and the closed-term bound of pp. 287–288
-   is needed; both are consequences of the membership premise.
+3. *1961 p. 206, the shape of the consistency proof.* There the system is arbitrary (the target is set theory): given
+   a contradiction of length `l₀`, a model is sought in which every theorem with a proof shorter than `l₀` is true.
+   What is proved here has that shape for one small system only, the graded arithmetic of a short series: the model
+   is computed from the axioms a proof uses.
+4. *1981 pp. 280–288:* ranges semi-closed under the arrows of a proof exist. The instantiation rule needs more than
+   definedness of the term (`closed_term_escape`); the closed-term bound of pp. 287–288 is the rule `memNum`, which
+   holds because ranges are initial segments.
 5. *1981 p. 293:* admitting further functions by iterating a majorant in the definition of the ranges is sound
    (`t1_valid`, `add_valid` for arbitrary growth sequences).
 
@@ -179,8 +193,8 @@ consistent iff every finite part of `FIN(A)` has a finite model, by Herbrand ter
   of any function symbol, and indices are dense, so any finite number of applications fits between `p` and `q`. The
   grades here are a metric: one grade is one successor. The exchange schema fails in the stages above (parameter
   `x ∈ (K,0)`: `∃y^{K 1} (y = S S x)` is false at `x = m`, `∃y^{K 2} (y = S S x)` is true), and it has to, because the
-  lower bound is exactly a count of grade steps. `FIN(A)` has no statement of the form "this numeral is not in this
-  domain" and cannot have one.
+  lower bound is exactly a count of grade steps. `FIN(A)` can state "this numeral is not in this domain" and can never
+  prove it, since every `Ω_q` may be the whole universe.
 - *Missing here:* an analogue of Theorem 3.2. `FIN(A)` proves exactly the regular relativisations of the theorems of
   `A`. The graded calculus has no base theory whose theorems it is shown to relativise. That is an open problem,
   stated in [`OPEN.md`](OPEN.md).
@@ -195,8 +209,9 @@ cut closed under successor, `+`, `·` and exponentiation, with no last element a
   short series, at the price that the short series is closed under successor only with a grade increase.
 - AST keeps classical logic and total operations and avoids the induction paradox by restricting induction on `N` to
   set formulas. The graded calculus has no induction and partial operations.
-- The nearest common point is proof length. AST proves consistency of its set theory for proofs of `FN` length and
-  not for proofs of `N` length, and its inner consistency theorem says no proof of `FN` length refutes a true fact
+- The nearest common point is proof length. AST proves the consistency of finite set theory (`ZF_Fin`) for proofs of
+  `FN` length and not for proofs of `N` length (it does not prove its own consistency in either sense), and its inner
+  consistency theorem says no proof of `FN` length refutes a true fact
   about a finite number. `short_consistent` is the counterpart with an explicit bound: no proof with fewer than
   `θ − m` successor grades refutes `¬(K reaches θ)`.
 - A finite stage is a set with a last element; AST's `FN` inside a number `α ∉ FN` is a semiset with none. Nothing in
