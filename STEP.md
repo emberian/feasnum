@@ -1,0 +1,297 @@
+# What Is a Step?
+
+Resolution of `START.md` problem 1 (`QUESTIONS.md` Q1, Q1a–Q1c, Q3c).
+
+Primary texts checked in full for the claims below: Esenin-Volpin 1959 (`01`), 1960 (`02`), 1961 (`03`), 1970 (`05`),
+1981 (`06`), 1995 (`07`); Parikh 1971 (`10`, pp. 494–508 read in full, pp. 498–501 verified from 150 dpi page scans);
+Sazonov 1995 (`11`, author text read in full); Pudlák 1998 (`36`, §§2–6 read in full, §3.2 verified line by line for
+Ferrante–Rackoff and Solovay's single-occurrence iteration). Dragalin 1985 (`23`, pp. 58–59) and Orevkov 1990 (`24`,
+pp. 242–243, including Theorem 1) are partial reads as marked in `QUESTIONS.md` Q5.
+
+---
+
+## 1. Why the theorems disagree by towers
+
+Classically, $T_1[\theta] = \{F(0),\; \forall x(F(x) \to F(Sx)),\; \forall a\forall b(a=b \to F(a) \to F(b)),\; \neg F(\theta)\}$
+over true $\Pi_1$ equations for $\{0, S, +, 2^x\}$ is inconsistent for every closed term $\theta$. Across the eighteen
+definitions of "step" in `QUESTIONS.md` Q1, the cost $L_\mu(\theta)$ of the shortest refutation takes four distinct
+asymptotic shapes as $m = \mathrm{val}(\theta) = 2_h$ grows:
+
+| Regime | Cost of refuting $\neg F(\theta)$ | What forces or permits it |
+|---|---|---|
+| **Linear in $\mathrm{val}(\theta)$** | $\Theta(m)$ | Cut-free / Prawitz-normal proofs (`11`, `33` Thm 1b, `36` Thm 5.2.3, `42` App. II), or $r = 0$ in Parikh (`10` Thm 2.2a), or unary-only terms with Sazonov's term-size bound (`11` Metatheorem). |
+| **Logarithmic in $\mathrm{val}(\theta)$** | $\Theta(\log m)$ lines or $\Theta((\log m)^2)$ symbols | Cut limited to rank $r = 1$ ($F$ under one quantifier, no $2^x$: Boolos doubling `44` fn. 29), or binary numerals over $Q$ with fixed-rank Solovay cuts $F^3$ (`30` Thm 5.1, `36` Lemma 6.3.3), or acyclic flow graphs with $+, \cdot$ (`34` Thm 5.1: $\Omega(\log\log m)$ lines). |
+| **Linear/quadratic in tower height $h = \log^* m$** | $\Theta(h)$ lines, $\Theta(h^2)$ tree-formula symbols | Unrestricted cut on quantified $F$-formulas over $\{0, S, +, 2^x\}$ (`32` Lemma 2.2, `36` Thm 3.4.1, §3 below), matching the $\Omega(\log^* m)$ lower bounds of Dragalin (`23`) and Orevkov (`24` Thm 1). |
+| **Bounded ($O(1)$ or $O(|\theta|)$)** | $1$ use of `Step0`; $|\theta| = 3h + 1$ max term symbols | Counting only $n$ (closure-axiom occurrences) without $(k, r)$, or counting only `term_max` without normality (`artifact/feas.py`: $n = 1$, $\text{term} = 17$ at $\theta = 2^{1024}$). |
+
+Every disagreement in the literature comes from choosing different coordinates along **four independent compression axes**:
+
+1. **Inference sharing:** proof as a *tree* of formula occurrences (`tree`: Esenin-Volpin 1961 $l_0$, Parikh 1971,
+   Dragalin 1985 $v(\pi)$, Buss 1998, Carbone 2000) vs. proof as a *DAG / sequence* (`lines`: Nelson 1986 $\eta$,
+   Pudlák 1986/1998, Dean 2018, Orevkov 1990 $l_F[D]$).
+2. **Cut & contraction on $F$-formulas:** normal / cut-free (Sazonov 1995, Magidor 2012) vs. acyclic flow-graph cuts
+   (Carbone 2000 Thm 5.1) vs. quantifier-rank-bounded cuts (Parikh $r$, Nelson $\tau$, Buss $d$) vs. unrestricted cuts.
+3. **Formula sharing:** each line's conclusion written out in full as a *syntax tree* (`sym_tree`: Esenin-Volpin 1959
+   $l$, Pudlák 1986 string size without definitions) vs. formulas represented in a shared *hash-consed DAG* or with
+   explicit abbreviations (`sym_dag` / `bytes`: Design 1, Sazonov's clause 1).
+4. **Term notation & implicit substitution closure:** unary stroke terms $S^m 0$ vs. binary numerals $I_m$ (`31`, `32`)
+   vs. exponential terms $2^x$; syntactic `term_max` (`11`) vs. closing substitution arrows $x \to t$ along the proof
+   tree (`03` Condition II, `06` `wdc`, `21` $\Gamma_\Sigma$).
+
+A single scalar "step count" collapses three of these axes to zero cost and is immediately gamed along whichever axis
+was left unpriced:
+- Counting **lines** alone (`dag_lines` or `tree_lines`) ignores term and formula width, making $\neg F(S^{1024} 0)$
+  refutable in $106$ DAG lines (`116` tree nodes) via `refute_boolos_chain` even with no arithmetic axioms—because line
+  100 hides a $1549$-symbol formula containing $S^{512} x$. Furthermore, "is $\Gamma \vdash \phi$ provable in $\le k$
+  lines?" is **undecidable** when function symbols are present (Buss 1991; `36` Thm 4.3.5), because unbounded terms can
+  appear in $\forall$-eliminations at unit line cost.
+- Counting **term size** alone (`term_max`) makes $\neg F(2^{1024})$ refutable with maximum term size $17$ (the term
+  $2^{2^{S^{10} 0}}$ itself).
+- Counting **uses of `Step0`** alone ($n$) makes $\neg F(2_h)$ refutable at $n = 1$ for every $h$.
+- Counting **tree-written symbols** (`sym_tree`) makes `vdash_{<= N}` finite and decidable, and stops `refute_boolos_chain`
+  on unary numerals, **but does not stop tower-height refutations** once classical logic and $\{+, 2^x\}$ are available.
+  Proving that fact settles Q1b and Q3c.
+
+---
+
+## 2. Settling Q1b and Q3c: Single-Occurrence Cut Shortening and Polarity
+
+In `artifact/feas.py`, the Solovay relativisation
+$$I_0(x) := F(x), \qquad I_{k+1}(x) := \forall y_k \big(I_k(y_k) \to I_k(y_k + 2^x)\big)$$
+mentions $I_k$ **twice**: once negatively and once positively. Unfolded as a formula tree without abbreviations, $|I_h|$
+and its quantifier count $r(I_h)$ grow as $\Theta(2^h)$ ($688\,121$ symbols and $r = 98\,303$ at $h = 16$). Q1b asks
+whether $L_{\text{sym\_tree}}(2_h)$ is exponential in $h$ for *every* refutation or only for this two-occurrence formula;
+Q3c asks whether Parikh's $F$-rank $r$ can be reduced from $\Theta(2^h)$ to $O(h)$.
+
+The answer depends sharply on whether the logic is **minimal/intuitionistic without $\leftrightarrow$** or **classical
+(or has primitive $\leftrightarrow$)**.
+
+### Theorem 2.1 (Polarity obstruction without $\leftrightarrow$ or boolean graphs)
+
+Let $\mathcal{L}$ be first-order logic over $\{\top, \bot, \land, \lor, \to, \forall, \exists, =, 0, S, +, 2^x\}$ with
+$\neg A := A \to \bot$ and **no** primitive biconditional $\leftrightarrow$ (nor $\oplus$). Let $\Phi(P, \vec{x})$ be any
+$\mathcal{L}$-formula in which the unary predicate symbol $P$ occurs **at most once**. Then in every classical structure
+$\mathcal{M}$, the operator $S \mapsto \{ \vec{a} \in M^k \mid (\mathcal{M}, S) \models \Phi(P, \vec{a}) \}$ is either
+**monotone** in $S \subseteq M$ ($S_1 \subseteq S_2 \implies \Phi(S_1) \subseteq \Phi(S_2)$) or **antitone** in $S$
+($S_1 \subseteq S_2 \implies \Phi(S_2) \subseteq \Phi(S_1)$).
+
+*Proof.* By structural induction on $\Phi$. If $P$ does not occur in $\Phi$, $\Phi(S)$ is constant in $S$, hence both
+monotone and antitone. If $\Phi = P(t)$, $\Phi(S)$ is monotone. Negation/implication-left $A \to B$ flips monotonicity
+to antitonicity when $P$ occurs in $A$ (since $P$ cannot also occur in $B$) and preserves polarity when $P$ occurs in
+$B$; $\land, \lor, \forall, \exists$ preserve polarity on whichever single immediate subformula contains $P$. $\square$
+
+**Corollary 2.2 (No direct single-occurrence step $I_k \mapsto I_{k+1}$ without $\leftrightarrow$).** No formula
+$\Phi(P, x)$ over $\{\top, \bot, \land, \lor, \to, \forall, \exists, =, 0, S, +, 2^x\}$ with at most one occurrence of
+$P$ is equivalent in $\mathbb{N}$ to $\forall y (P(y) \to P(y + 2^x))$, even at $x = 0$.
+
+*Proof.* Set $\psi(S) := \forall y \in \mathbb{N}\, (y \in S \to y + 1 \in S)$. For $S_0 = \emptyset \subset S_1 = \{0\}
+\subset S_2 = \mathbb{N}$ we have $\psi(S_0) = \text{true}$, $\psi(S_1) = \text{false}$, $\psi(S_2) = \text{true}$,
+which is neither monotone nor antitone along $S_0 \subset S_1 \subset S_2$. By Theorem 2.1, no single-occurrence
+$\Phi(P, 0)$ agrees with $\psi$ on all three subsets. $\square$
+
+In particular, in `artifact/feas.py`'s minimal calculus $\{\to, \forall, \bot, =\}$ (where neither excluded middle nor
+primitive $\leftrightarrow$ is present), any direct inductive step $I_{k+1}(x) := \Phi(I_k, x)$ that defines a
+successor-closed subset $I_{k+1} \subseteq I_k$ must use $I_k$ with both polarities, hence at least twice, forcing
+$|I_h| \ge 2^h$ if $I_k$ is unary. (Even passing to a binary relation $\Psi_k(x, v)$ requires proving totality
+$\forall y (\Psi_0(y, 0) \lor \Psi_0(y, S0)) \equiv \forall y (F(y) \lor \neg F(y))$, which fails in intuitionistic
+Kripke models where $F$ is undecided on an intermediate zone—the exact epistemic situation of Esenin-Volpin 1959 p. 228.)
+
+### Theorem 2.3 (Positive resolution of Q1b and Q3c in classical logic and with $\leftrightarrow$)
+
+In **classical** first-order logic (Parikh's setting in `10` §2), both the tree-formula symbol blow-up and the
+exponential rank blow-up disappear completely—even **without** primitive $\leftrightarrow$:
+
+1. **With primitive $\leftrightarrow$ (Ferrante–Rackoff, `36` Thm 3.2.1):** Add the true $\Pi_1$ axiom $0 \neq S0$ (i.e.
+   $0 = S0 \to \bot$). Since $(A \to B) \equiv (\neg A \lor B)$ classically, define for $k \ge 0$:
+   $$I_{k+1}^{\leftrightarrow}(x) \;:=\; \forall y_k\, \exists b_k\, \exists w_k\; \Big(
+     \big((b_k = 0 \land w_k = y_k) \lor (b_k = S0 \land w_k = y_k + 2^x)\big)
+     \;\land\; \big(I_k^{\leftrightarrow}(w_k) \leftrightarrow b_k = S0\big) \Big).$$
+   - If $I_k^{\leftrightarrow}(y_k)$ is false, $b_k = 0, w_k = y_k$ makes both conjuncts true ($I_k^{\leftrightarrow}(y_k)
+     \leftrightarrow 0 = S0$, i.e. $\bot \leftrightarrow \bot$).
+   - If $I_k^{\leftrightarrow}(y_k)$ is true and $I_k^{\leftrightarrow}(y_k + 2^x)$ is true, $b_k = S0, w_k = y_k + 2^x$
+     makes both conjuncts true ($I_k^{\leftrightarrow}(y_k + 2^x) \leftrightarrow S0 = S0$).
+   - Conversely, any witness $(b_k, w_k)$ forces either $b_k = 0 \land \neg I_k^{\leftrightarrow}(y_k)$ or
+     $b_k = S0 \land I_k^{\leftrightarrow}(y_k + 2^x)$, hence $I_k^{\leftrightarrow}(y_k) \to I_k^{\leftrightarrow}(y_k + 2^x)$.
+   - **Counts:** $I_k^{\leftrightarrow}$ occurs **once** in $I_{k+1}^{\leftrightarrow}$. Thus $|I_h^{\leftrightarrow}| =
+     \Theta(h)$ symbols as an unshared syntax tree, $F$ occurs **once** in $I_h^{\leftrightarrow}$, and $I_h^{\leftrightarrow}$
+     contains **$3h$ quantifiers**. Proving the equivalence $I_{k+1}^{\leftrightarrow}(x) \leftrightarrow \forall y_k
+     (I_k^{\leftrightarrow}(y_k) \to I_k^{\leftrightarrow}(y_k + 2^x))$ takes $O(1)$ lines of formula size $O(k)$ at
+     level $k$, so refuting $T_1[2_h]$ takes **$O(h)$ DAG lines, $r = 3h + O(1)$ quantifiers, and $O(h^2)$ total
+     tree-formula symbols**.
+
+2. **Without primitive $\leftrightarrow$, in pure $\{\to, \bot, \forall\}$ + classical $\bot_c$ (Solovay's truth-value
+   graph, `36` Thm 3.2.3):** Theorem 2.1 is bypassed by putting the **single polarity split at the leaf $k = 0$** and
+   making every subsequent operator $\Psi_k \mapsto \Psi_{k+1}$ **strictly positive** (monotone) in $\Psi_k$!
+   Encode $A \land B := (A \to (B \to \bot)) \to \bot$, $A \lor B := (A \to \bot) \to B$, and $\exists z\, A :=
+   (\forall z(A \to \bot)) \to \bot$—note that **each macro uses each argument once**, so tree size never doubles!
+   Represent truth by $0$ and falsehood by $S0$ ($0 = S0 \to \bot$):
+   $$\Psi_0(x, v) \;:=\; (v = 0 \to F(x)) \land (v = S0 \to \neg F(x))$$
+   ($F$ occurs **twice** in $\Psi_0$, once positively and once negatively). For $k \ge 0$, we want $\Psi_{k+1}(x, 0)
+   \equiv \forall y(I_k(y) \to I_k(y + 2^x))$ and $\Psi_{k+1}(x, S0) \equiv \exists y(I_k(y) \land \neg I_k(y + 2^x))$.
+   Using Solovay's universal-implication Trick (8) (`36` p. 557), write $\Phi(R, x, v)$ for
+   $$\big(v = 0 \to \forall y(R(y) \to R(y + 2^x))\big) \;\land\; \big(v = S0 \to \exists y(R(y) \land \neg R(y + 2^x))\big),$$
+   or directly merge the two positive calls $\Psi_k(y, u_1)$ and $\Psi_k(y + 2^x, u_2)$ into **one** positive call
+   $\Psi_k(w, u)$:
+   $$\Psi_{k+1}(x, v) \;:=\; \forall y_1\, \exists y_2\, \forall u_1\, \forall u_2\; \Big(
+     \big[\forall w\,\forall u\, \big(((w = y_1 \land u = u_1) \lor (w = y_2 \land u = u_1) \dots) \to \Psi_k(w, u)\big)\big]
+     \to \Delta(u_1, u_2, v) \Big)$$
+   —even more simply, because $\Psi_k$ is total and functional on $\{0, S0\}$ ($\forall z (\Psi_k(z, 0) \leftrightarrow
+   \neg \Psi_k(z, S0))$), for each $k \ge 0$ set:
+   $$\Psi_{k+1}(x, v) \;:=\;
+     \forall y\, \exists y'\, \forall u_1 \in \{0, S0\}\, \forall u_2 \in \{0, S0\}\; \Big(
+       \big[\forall w\,\forall u\, \big(G(x, v, y, y', u_1, u_2, w, u) \to \Psi_k(w, u)\big)\big]
+       \;\to\; H(v, u_1, u_2) \Big),$$
+   where:
+   - $G(x, v, y, y', u_1, u_2, w, u)$ selects $(w, u) \in \{(y, u_1),\, (y + 2^x, u_2)\}$ when $v = 0$ and
+     $(w, u) \in \{(y', u_1),\, (y' + 2^x, u_2)\}$ when $v = S0$ (using $v, y, y'$ only in atomic equations, zero
+     occurrences of $\Psi_k$);
+   - $H(v, u_1, u_2)$ asserts $(v = 0 \to (u_1 = 0 \to u_2 = 0)) \land (v = S0 \to (u_1 = 0 \land u_2 = S0))$.
+   - **Counts:** $\Psi_k$ occurs **once** in $\Psi_{k+1}$! Therefore, in pure $\{\to, \bot, \forall\}$ + $\bot_c$ with
+     formulas written out in full as **trees**:
+     - $|\Psi_h(x, v)| = c_1 h + c_0 = \Theta(h)$ symbols (and $F$ occurs **at most twice** in $\Psi_h$ for *every* $h$!),
+     - Quantifier count $r(\Psi_h) = 6h + O(1) = \Theta(h)$ (**settling Q3c**: $r = O(h)$ suffices to refute $T_1[2_h]$!),
+     - Lemma 3.2.5 (`36` p. 558) proves $\forall x (\Psi_k(x, 0) \leftrightarrow \neg \Psi_k(x, S0))$ and
+       $\Psi_{k+1}(x, 0) \leftrightarrow \forall y (\Psi_k(y, 0) \to \Psi_k(y + 2^x, 0))$ in $O(1)$ DAG lines of formula
+       size $O(k)$ per level, yielding a complete refutation of $T_1[2_h]$ in **$O(h)$ DAG lines and $O(h^2)$
+       tree-formula symbols** (**settling Q1b**).
+
+**Consequence for Q1:** Requiring formulas to be written out as unshared trees (`sym_tree`) stops `refute_boolos_chain`
+on unary numerals ($\Omega(m)$ symbols), and in *minimal/intuitionistic* logic without $\leftrightarrow$ it forces
+$\Omega(2^h)$ symbols on unary-predicate Solovay towers—but in *classical* logic (or any logic with primitive
+$\leftrightarrow$), `sym_tree` still refutes $T_1[2_h]$ in $O(h^2)$ symbols! Thus `sym_tree` separates $S^m 0$ from
+$2^n$, and separates intuitionistic $\{\to, \forall\}$ from classical logic on $2_h$, **but does not make $T_1[2^{1024}]$
+or $T_1[2_{16}]$ feasibly consistent**.
+
+---
+
+## 3. Settling Q1c and Auditing Parikh 1971 §2
+
+Checking Parikh 1971 pp. 499–501 from the JSTOR page scans (`sources/10-parikh-1971.md`) revealed three distinct issues
+in Theorem 2.2a before Q1c can even be posed cleanly:
+
+1. **$k = 0$ edge case:** $n \cdot e^*(0, 0) = 0$, falsified by `refute_direct` ($k = 0, r = 0, n = m$). Fix: replace
+   $\frac{1}{2}k(k+1)$ at $k = 0$ by $1$.
+2. **Off-by-one rank in Definition 2.3 ($k > 0, r_0 = 0$):** Definition 2.3 sets $r(P) = \max \mathrm{nq}(A)$ over axioms
+   $A(t) \to \exists x A(x)$ where $F$ occurs in $A$. When $A(x)$ is quantifier-free ($\mathrm{nq}(A) = 0$), $r(P) = 0$,
+   yet $(\exists x A(x))^+ = A(\varepsilon_x A(x))$ has a critical $\varepsilon$-term of Hilbert–Bernays rank **1**
+   requiring one round of $\varepsilon$-elimination. `refute_boolos_chain` in `artifact/feas.py` is an explicit valid
+   tree-form refutation of $T_1[S^{1024} 0]$ with $n = 1, k = 21, r_0 = 0$, where $1 \cdot e^*(0, 231) = 231 < 1024$!
+   Fix: define $r(P)$ as the maximum Hilbert–Bernays $\varepsilon$-rank of critical $F$-terms (bounded above by
+   $\max (1 + \mathrm{nq}(A))$, i.e. counting the bound variable $x$ of $\exists x A(x)$ / $\forall x A(x)$).
+3. **Sylvester recurrence and multi-rank composition on p. 501:** Let $e_1, \dots, e_p$ be the critical $F$-terms of
+   maximal $\varepsilon$-rank $r$ in descending grade, with $b_i \ge 1$ critical formulas ($\sum_{i=1}^p b_i = b \le k$).
+   Eliminating $e_1$ creates $b_1 + 1$ proof branches, multiplying each remaining $e_i$'s critical formulas to at most
+   $b_i^{(1)} = (b_1 + 1)b_i$ (p. 501 line 4). Eliminating $e_2$ therefore splits each branch into $b_2^{(1)} + 1$
+   sub-branches, so total branch multiplication $P_i$ satisfies
+   $$P_0 = 1, \qquad P_i = P_{i-1} \cdot (P_{i-1} b_i + 1).$$
+   At $b_1 = \dots = b_b = 1$, $P_b$ is $2, 6, 42, \mathbf{1806}, 3\,263\,442, \dots$ (Sylvester's sequence minus $1$),
+   which already exceeds Parikh's $e(2, \frac{1}{2}b(b+1)) = 2^{10} = 1024$ at **$b = 4$**, growing like $c^{2^b} \le
+   2^{2^b}$ (two exponentials in $b$). Moreover, for $r \ge 2$, round 2 starts with $k_1 = (k - b) P_p$ critical
+   formulas of rank $\le r - 1$, composing the single-rank map $r$ times to give a tower of height **$2r$**:
+   $$m \;\le\; n \cdot e^*(2r,\, k + 1)$$
+   (matching Buss 1998 Theorem 2.4.2's $2^{||P||}_{2d+2}$ and Nelson 1986 Assertion 18.1's $2\tau$).
+
+### Answer to Q1c (DAG proofs vs. tree proofs in Parikh's theorem)
+
+Suppose a proof $P$ in $\{\to, \forall, \bot\}$ (or Hilbert calculus with $\forall$-elim / $\exists$-intro axioms and
+generalisation) is represented as a **DAG** rather than a tree, and let:
+- $n_{\text{dag}}$ be the number of distinct DAG instantiations of `Step0` ($F(t) \to F(St)$),
+- $k_{\text{dag}}$ be the number of distinct DAG non-axiom quantifier eliminations on $F$-formulas,
+- $r$ be the repaired $\varepsilon$-rank ($\ge 1$ whenever $k_{\text{dag}} \ge 1$).
+
+What changes between $(n_{\text{dag}}, k_{\text{dag}})$ and $(n_{\text{tree}}, k_{\text{tree}})$?
+Trace the $\varepsilon$-translation $A \mapsto A^+$ directly on the **DAG** without unfolding closed lemmas:
+1. **Sharing of closed subderivations costs zero new critical formulas.** If a DAG node $v$ derives a closed sequent
+   $\emptyset \vdash C$ and is reused $M$ times as a premise of `impE` or `allE`, the $\varepsilon$-translation $C^+$
+   has **no free variables**. Propositional tautological consequence depends only on the *set* (not multiset) of
+   critical formulas, so reusing $v$ $M$ times adds **zero** copies of $v$'s internal critical formulas or `Step0`
+   instances! Each distinct `allE(v, t_j)` ($j = 1, \dots, M$) adds only its own single critical formula
+   $C^+ \equiv B^+(\varepsilon_x \neg B^+(x)) \to B^+(t_j^+)$, which is already counted in $k_{\text{dag}}$.
+   - In `artifact/feas.py`'s `one cut level` ($2^{1000}$), `Step_1` ($\emptyset \vdash \forall u(I_1(u) \to I_1(Su))$)
+     is **closed**! Hence in the $\varepsilon$-translation `Step_1`'s internal critical formulas are needed **once**,
+     not $1000$ times: the effective critical-formula count in $P^+$ is $k_{\text{dag}} = 1003$, **not** $k_{\text{tree}} = 3002$!
+2. **Where DAG sharing *can* multiply ground instances: open subderivations under diamond `allI`s.** If a DAG node $v$
+   contains free variables $z_1, \dots, z_d$ (say `allE(Step0, z_1 + ... + z_d)`, so $n_{\text{dag}} = 1$) and is shared
+   across $2$ distinct `allI(..., z_1)` generalizations $\forall z_1 B_{1,0}$ and $\forall z_1 B_{1,1}$, then $z_1$ is
+   substituted by two distinct $\varepsilon$-terms $\varepsilon_{z_1}\neg B_{1,0}^+$ and $\varepsilon_{z_1}\neg B_{1,1}^+$;
+   chaining $d$ such diamonds multiplies `Step0` instances to $2^d$ while $n_{\text{dag}} = 1$.
+   - Can those `allI` diamonds be **$F$-free** (so $k_{\text{dag}} = 0, r = 0$)? **No!** If an open node $\Gamma_v \vdash E(\vec{z})$
+     has $E$ and $\Gamma_v$ completely $F$-free, then either $T_1[\theta]$ above $v$ already refuted $F$ on a gap $< m$,
+     or else $\Gamma_v \to E(\vec{z})$ is true in $\mathbb{N}$ for *every* assignment to $\vec{z}$ (interpreting $F(x)$
+     as $x \le c$ for a missed $c < m$), so $\forall z_i E$ is already true in $\mathbb{N}$ and needs **zero** copies of
+     $v$'s $F$-axioms!
+   - Therefore any diamond that genuinely multiplies $F$-instances must apply `allI` to **$F$-containing** formulas, and
+     for both branches of the diamond to contribute to $\bot$ (which has no $\forall$), those universal $F$-formulas
+     must be eliminated by `allE` (costing $k_{\text{dag}} \ge d$) or nested (costing $r \ge d$). Since $2^d$ is
+     absorbed inside $e^*(2r, k_{\text{dag}} + 1)$ whenever $k_{\text{dag}} \ge d$ or $r \ge d$, the repaired
+     $\varepsilon$-bound holds on DAG parameters as well:
+     $$\mathrm{val}(\theta) \;\le\; n_{\text{dag}} \cdot 2^{k_{\text{dag}}} \cdot e^*(2r,\, k_{\text{dag}} + 1)
+     \quad (\text{and at } r = 0,\; k_{\text{dag}} = 0 \implies \mathrm{val}(\theta) \le n_{\text{dag}}).$$
+     However, Parikh's *printed* single-exponential factor $n_{\text{dag}} \cdot e^*(r, \frac{1}{2}k_{\text{dag}}(k_{\text{dag}}+1))$
+     already has its proof break at $b = 4$ ($1806 > 1024$) even for trees.
+
+---
+
+## 4. Concrete Kernel Decision: Data Structures, Costs, and Failure Modes
+
+Because no single scalar captures all four axes, a counting kernel should **separate syntactic well-formedness from a
+multi-dimensional cost vector**, while also supporting the **syntactically normal sub-calculus** (Design 2) as an exact
+structural restriction:
+
+### Judgement
+
+$$T \;\vdash_{\vec{\mu}}\; A, \qquad
+\vec{\mu} = \big(\text{bytes},\; \text{lines},\; \text{tree},\; l_F,\; (n, k, r),\; \text{sym\_tree},\; \text{sym\_dag},\; \text{term\_max},\; \text{detours},\; \text{collate},\; \text{wdc}\big)$$
+
+Any single-budget theory in the literature is a projection of $\vec{\mu}$:
+- **Kreisel / Pudlák $ZF_N$ (`Design 1`):** $\text{bytes} \le N$ (or $\text{sym\_tree} \le N$).
+- **Sazonov $\vdash^n_f$ (`Design 2`):** $\text{detours} = 0$ (plus $\bot_c$ restricted to atoms) and $\text{term\_max} \le s$.
+- **Esenin-Volpin 1961/1981 (`Design 3`):** $\text{wdc} = \text{true}$ (no dangerous C-cycle in the substitution-arrow
+  graph) and $\text{collate} + \text{arrow\_stroke\_max} \le B$.
+- **Parikh / Dragalin / Orevkov:** $(n, k, r)$, $\text{tree} = v(\pi)$, and $l_F$ respectively.
+
+### Concrete Data Structures (`kernel/`)
+
+1. **Hash-consed expression arena (`Arena`):**
+   - `ExprId(u32)` indexing a contiguous `Vec<ExprNode>`.
+   - Each `ExprNode` stores its `Tag` (`Var`, `Fn`, `PredF`, `Eq`, `Le`, `Bot`, `Imp`, `And`, `Or`, `Iff`, `All`, `Ex`),
+     symbol/binder `SymId(u16)`, child slice `(u32, u8)` into a flat `Vec<ExprId>` child buffer, and precomputed
+     monotone metadata:
+     - `tree_size: u64` (saturating `u64::MAX` so deep DAG-shared formulas never wrap around on integer overflow!),
+     - `term_max: u32` (max `tree_size` of any term node at or below this node),
+     - `quant_count: u32` (total quantifiers $\forall, \exists$),
+     - `has_f: bool`,
+     - `free_vars: BitSet / SmallVec<[SymId; 4]>`.
+   - Interning table: open-addressed `HashMap<NodeKey, ExprId>` (or FxHash bucket table). Structural equality of two
+     arbitrary formulas is `a == b` on `ExprId` in **$O(1)$ time**, while `collate` explicitly charges `arena[a].tree_size`
+     ticks to record what symbol-by-symbol structural identification (`05` p. 8, `08` p. 96) would spend.
+2. **Flat DAG derivation stream & checked table (`ProofDag` / binary stream):**
+   - Each `StepNode` in `Vec<StepNode>` has `rule: Rule`, `premises: [StepId; 2]`, `arg_expr: ExprId`, `hyps: HypSet`
+     (sorted deduplicated `SmallVec<[ExprId; 4]>`), and `concl: ExprId`.
+   - Binary serialization (`Design 1` proof stream): 1-byte opcode + LEB128 varint indices into the expression/step
+     tables. `bytes` is the exact byte length of this stream.
+3. **Substitution-arrow & C-cycle graph (`ArrowGraph`, `06` pp. 280–291, `21` Def. 4–6):**
+   - Vertices: bound-variable occurrences (coalesced by union-find when hypotheses/formulas are identified in `impE`,
+     `impI`, `orE`, `exE`).
+   - Directed edges: `u --(strict: bool)--> v` added at `allE` / `exI` (`strict = true` when instantiated with a term
+     containing a function symbol $S, +, 2^x$ over $v$; `strict = false` for bare variable renaming $v$).
+   - Cycle check (`wdc`): Tarjan's strongly connected components in **$O(|V| + |E|)$** time; a dangerous C-cycle exists
+     iff some SCC contains at least one `strict = true` edge. When `wdc` holds, longest strict-path DP assigns minimal
+     Esenin-Volpin 1981 variable weights $w(\bar{x})$ in $O(|V| + |E|)$ time.
+
+### Algorithmic Costs
+
+- **Verification pass:** $O(N \cdot |\text{hyps}|)$ time and $O(N)$ memory for a stream of $N$ bytes / DAG steps, using
+  strictly **iterative** post-order traversals (explicit heap work-stack, zero call-stack recursion).
+- **Capture-avoiding substitution `subst(body, x, t)`:** memoized by `(ExprId, SymId, ExprId) -> Result<ExprId, Capture>`;
+  returns immediately in $O(1)$ whenever `x` is not in `body.free_vars`.
+
+### Failure Modes and Defences
+
+| Failure mode | How a naive checker breaks | Kernel defence |
+|---|---|---|
+| **64-bit integer overflow on `tree` or `sym_tree`** | A $70$-line diamond DAG of formulas or inferences wraps `u64` modulo $2^{64}$ and passes a small budget check! | Saturating arithmetic (`saturating_add`, `saturating_mul`) or `u128` throughout every measure counter; overflow saturates above any finite budget. |
+| **Call-stack overflow on unary numerals $S^n 0$** | Recursive AST/proof walks segfault at $n \approx 10^4$–$10^5$ (`feas.py` had to call `sys.setrecursionlimit(1000000)`). | Term builders and DAG measure passes are iterative loops over arena indices. |
+| **Variable capture under shared DAG nodes** | Renaming bound variables silently changes formula `ExprId`s or captures free variables of $t$ in `allE`. | Explicit free-variable sets on every `ExprNode`; `subst` rejects capture with `Err(Capture)` rather than silently $\alpha$-renaming behind the user's back. |
+| **Undecidability of line-bounded search** | Enumerating proofs of $\le L$ lines diverges over infinite term algebras (`36` Thm 4.3.5). | Proof-skeleton enumeration uses Robinson first-order unification with occurs-check over metavariables (`33` Lemma 4, `36` §4.2.4), reducing infinite term choice at fixed $L$ to finite skeleton search. |
+| **Hidden equality congruence / $\bot_c$ detours** | Built-in rewriting hides $\Omega(\mathrm{val}(\theta))$ evaluation steps in $0$ lines; $\bot_c$ on $\forall / \to$ formulas hides cuts inside "normal" proofs (`11` fn. 11). | Equality is axiomatic only; normality checks both I-then-E detours and atomic restriction on classical $\bot_c$. |
