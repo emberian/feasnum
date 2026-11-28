@@ -13,6 +13,10 @@ No dependencies. Nothing here is a design decision for the kernel; it is a fixed
 
 **direct**, θ = S^n 0. F(0), then n times: instantiate Step0, detach.
 
+**boolos chain**, θ = S^(2^m) 0. Chained implications L₀ → L₁ → … → L_m with L_j := ∀x (F(x) → F(S^(2^j) x)), using
+Step0 once (n = 1) and no arithmetic axioms. Exposes the off-by-one rank defect in Parikh's printed Definition 2.3:
+every instantiated body has r₀ = 0 quantifiers while repaired rank is r = 1.
+
 **unfolded**, θ = 2^(S^n 0). The same thing with the lemma "F(t) ⊢ F(t + 2^j)" expanded at every use into two copies
 of the lemma for j−1. F never appears under a quantifier that is not an axiom's. Normal.
 
@@ -34,16 +38,19 @@ Fitted to the checker's output and verified on the grid h ≤ 5, n ≤ 11 and on
 "lines" is the number of distinct rule applications when a lemma is written once. Unfolded to a tree the cut-level
 derivations are larger (the `tree` column) but still polynomial in h and n.
 
-Measured rows (columns as in `feas.py`'s docstring; `symbols` is the total size of all line conclusions with formulas
-written out in full, `fmax` the largest single formula, `term` the largest term, `det` the number of I-then-E detours):
+Measured rows (columns as in `feas.py`'s docstring; `tree` is Dragalin's v(π), `l_F` is Orevkov 1990's distinct
+F-formula count, `r0` is Parikh's printed Definition 2.3 count, `r` counts the outer bound quantifier, `symbols` is the
+total size of all line conclusions with formulas written out in full, `fmax` the largest single formula, `term` the
+largest term, `det` the number of I-then-E detours):
 
-    schema          theta          lines      tree      n     k      r   term   symbols    fmax  det
-    direct          S^1024 0        2052      3075   1024     0      0   1025   1581582    2052    0
-    unfolded        2^12           53255     73730   4096     0      0    106   6144139     425    0
-    one cut level   2^1000          2046     21030      1  3002      2   1004   1532955    2018 1001
-    2 cut levels    exp^2(10)        124       525      1    73      6     17      2494      66   16
-    5 cut levels    exp^5(0)         259       730      1   100     46     16     14287     329   23
-    16 cut levels   exp^16(0)        886      7605      1  1112  98302     49  30964751  688121   89
+    schema                 theta          lines      tree    l_F      n     k  r0   r   term   symbols    fmax  det
+    direct                 S^1024 0        2052      3075   2051   1024     0   0   0   1025   1581582    2052    0
+    boolos chain           S^1024 0         106       116     58      1    21   0   1   1025     21004    1549   10
+    unfolded               2^12           53255     73730  40964   4096     0   0   0    106   6144139     425    0
+    one cut level          2^1000          2046     21030   2036      1  3002   2   3   1004   1532955    2018 1001
+    2 cut levels           exp^2(10)        124       525    101      1    73   6   7     17      2494      66   16
+    5 cut levels           exp^5(0)         259       730    204      1   100  46  47     16     14287     329   23
+    16 cut levels          exp^16(0)        886      7605    699      1  1112 98302 98303 49  30964751  688121   89
 
 ## What the table says
 

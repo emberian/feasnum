@@ -24,8 +24,17 @@ contains F; r = largest number of quantifiers in such an A.
     Theorem 2.2b.  If P proves closed F-free B in T₂ and m > e*(2, e*(r, ½k(k+1)) · n), then T ⊢ B.
     e*(0, a) = a,  e*(j+1, a) = 2^(e*(j, a)).
 
-As printed, 2.2a is false at k = 0: the direct refutation below has k = 0, n = m, and B = ⊥. The proof multiplies the
-count of critical formulas by a factor which is 1 when there is nothing to eliminate; read e*(r, max(1, ½k(k+1))).
+As printed, 2.2a has three defects when checked against the scan of pp. 499–501:
+1. At k = 0 it gives m > n·e*(0, 0) = 0, refuted by the direct refutation (k = 0, n = m, B = ⊥); read max(1, ½k(k+1)).
+2. Definition 2.3 defines r(P) as the number of quantifiers in A (inside A(t) → ∃xA(x)), whereas p. 500 uses r as the
+   Hilbert–Bernays rank of εx A⁺(x), which is at least 1 whenever k ≥ 1. When A(x) is quantifier-free, Definition 2.3
+   gives r = 0 while one round of ε-elimination is still required: `refute_boolos_chain` in `feas.py` refutes
+   T₁[S^1024 0] in tree form with n = 1, k = 21, and r₀ = 0, where 1·e*(0, 231) = 231 < 1024. Counting the bound
+   quantifier itself (`r = 1 + body.nq` at ∀E) gives r = 1 and 2^231 ≥ 1024.
+3. On p. 501, eliminating e₁ multiplies the critical formulas of e₂ by (b₁ + 1), so eliminating e₂ multiplies branches
+   by (b₁ + 1)b₂ + 1 rather than (b₂ + 1) (giving Sylvester's product 2, 6, 42, 1806 > 2^10 at b = 4), and iterating
+   across r ≥ 2 ranks composes the single-rank blow-up r times (giving tower height 2r rather than r). In 2.2b, the
+   witness cut must be x < e*(2, i) rather than ∃j < i (x ∈ A_j), since A₀ = [2, 4) omits 0 and 1.
 
 ## Sazonov's T and FEAS (LNCS 960, 1995, §3 p. 36 and §4 p. 42)
 

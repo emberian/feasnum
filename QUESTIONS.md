@@ -12,22 +12,29 @@ arithmetic to evaluate θ (`artifact/THEORY.md`). 2_h is a tower of h twos. For 
 
 ## Q1. What is a step?
 
-The sources count nine different things. The theorems are not about the same quantity.
+The sources count fourteen different things. The theorems are not about the same quantity.
 
 | source | proof object | unit counted | cut | are terms and formulas counted |
 |---|---|---|---|---|
 | Esenin-Volpin 1959 (`01`) | derivation | symbols of the derivation, l (p. 252); a decidable atomic check or an infeasibly long propositional argument is "one step" (pp. 250, 259) | yes | yes, by definition of l |
-| Esenin-Volpin 1961 (`03`) | tree with substitution arrows | occurrences of formulas, l₀ (p. 206) | yes, but detachment needs an identification | no |
+| Esenin-Volpin 1960 §3.2 (`02`) | Kleene tree | instances of short-sort quantifier axioms ∀ᾱA(ᾱ) ⊃ A(β̄′) and variable-renaming ∀ᾱB(ᾱ) ⊃ B(β̄) (p. 99) | detachment fails across unaddable counts | no |
+| Esenin-Volpin 1961 (`03`) | tree with substitution arrows | occurrences of formulas, l₀ (p. 206) | yes, but detachment needs an identification | no (arrow closure checked separately) |
+| Esenin-Volpin 1981 (`06`) | regular system of texts (with Carnap rule) | max constant-termoid degree m_j, variable weight w_j (quantifier free-variable depth + subordination height) | restricted by weight-arrow acyclicity (`wdc`) | through termoid degree only |
 | Parikh 1971 §1 (`10`) | any | symbols | yes | yes |
 | Parikh 1971 §2 (`10`) | Hilbert tree | n occurrences of F(x) → F(Sx); k quantifier axioms on F-formulas; r their quantifier count | yes | no |
+| Geiser 1974 (`22`) | Schütte/Tait tree with Carnap ω-rule | Skolem function s_T(n) = max urelement index in n-pruned subtree (T)_n | forbidden on standard pruned part Ť | no (qualitative: s_T : ℕ → ℕ) |
+| Isles 1981, 1992 (`21`, `25`) | Prawitz natural deduction + substitution graph Γ_Σ | max function-label count along a directed path of Γ_Σ; absence of dangerous C-cycles; flow into induction-parameter ranges | yes, tracked in Γ_Σ | through path labels |
+| Gandy 1982 (`20`) | sequence of concrete inscriptions (erasure allowed) | two budgets: step count and per-line bit width ≤ B (binary numerals) | yes | per-line width ≤ B bits |
 | Orevkov 1982 (`33`) | sequent calculus | sequents: tree t, distinct l, height h | one cut vs none | no (his cut formula has 6·2^k − 4 connectives) |
-| Nelson 1986 (`30`) | Hilbert sequence, tautological consequence = 1 line | formulas η against ∃-rank τ; symbols in ch. 30 | via rank | not in ch. 18 |
+| Dragalin 1985 (`23`) | classical tree deduction | v(π) = total formula occurrences in the tree (F-containing or not) | yes | no |
+| Nelson 1986 (`30`) | Hilbert sequence, tautological consequence = 1 line | formulas η against ∃-rank τ; symbols in ch. 30 | via rank | not in ch. 18; yes in ch. 30 |
 | Pudlák 1986 (`32`) | Hilbert sequence | symbols of the proof string, binary numerals | yes | yes |
+| Orevkov 1990 (`24`) | linear (sequence/DAG) Hilbert derivation | l_F[D] = number of distinct formulas in D containing F | yes (F-free lines uncharged) | no |
 | Sazonov 1995 (`11`) | normal natural deduction | symbols of the largest term | none | terms only; length unbounded |
 | Buss 1998 (`35`), Magidor 2012 (`42`) | tree LK | strong inferences | by cut-formula depth | no |
-| Carbone 2000 (`34`) | tree sequent calculus | sequents | yes; cycles in the flow graph | no |
+| Carbone 2000 (`34`) | tree sequent calculus | sequents N(Π) | yes; cycles in the flow graph | no |
 | Dean 2018 (`44`) | Fitch | lines | yes | no |
-| `artifact/feas.py` | natural deduction DAG | all of: lines, tree nodes, n, k, r, largest term, symbols, detours | yes | reported separately |
+| `artifact/feas.py` | natural deduction DAG | lines, tree (= v(π)), l_F, (n, k, r₀, r), largest term, symbols, detours, collate | yes | reported separately |
 
 **Q1a.** For each μ in {DAG lines, tree lines, symbols with formulas as trees, symbols with formulas as DAGs, largest
 term, (n, k, r)}, give L_μ(2^1024) and L_μ(2_h) up to a constant. Known upper bounds from the artifact:
@@ -87,13 +94,27 @@ size under a stated symbol count.
 
 ## Q3. Parikh's theorem, exactly
 
-**Q3a (settled here, small).** As printed, Theorem 2.2a is false at k = 0: the direct refutation has k = 0, r = 0,
-n = m and proves ⊥, while the hypothesis m > n·e*(0, 0) = 0 holds. The proof gives the factor max(1, ·). Check the same
-edge in 2.2b.
+**Q3a (three defects in the printed Theorem 2.2a/2.2b, checked on scans of pp. 499–501).**
+1. *At k = 0:* Theorem 2.2a as printed gives m > n·e*(0, 0) = 0, refuted by the direct chain (k = 0, r = 0, n = m).
+   Repair: replace ½k(k+1) by max(1, ½k(k+1)).
+2. *At k > 0 with quantifier-free matrix A(x):* Definition 2.3 defines r(P) as "the largest number of quantifiers
+   occurring in any formula A above" (in A(t) → ∃xA(x)), whereas p. 500 line 20 uses r as the Hilbert–Bernays rank of
+   the critical ε-term εx A⁺(x), which is at least 1 whenever k ≥ 1. With A(x) quantifier-free, Definition 2.3 gives
+   r = 0 while ε-elimination still needs one round. `artifact/feas.py`'s `refute_boolos_chain` exhibits a valid closed
+   tree-form refutation of T₁[S^1024 0] with n = 1, k = 21, and r₀ = 0, where 1·e*(0, 231) = 231 < 1024 violates the
+   printed bound; counting the bound quantifier itself gives r = 1 and 1·e*(1, 231) = 2^231 ≥ 1024.
+3. *In the ε-elimination recurrence on p. 501:* eliminating e₁ (b₁ critical formulas) leaves each eᵢ (i > 1) of the
+   same rank r with up to bᵢ' = (b₁ + 1)bᵢ critical formulas (p. 501 line 4), so eliminating e₂ multiplies branches by
+   b₂' + 1 = (b₁ + 1)b₂ + 1 rather than b₂ + 1. For b₁ = … = b_b = 1 the branch factor is Sylvester's product
+   2, 6, 42, 1806, 3263442, … (already 1806 > 2^10 = 1024 at b = 4, growing like c^(2^b) ≤ 2^(2^b)), and across r ≥ 2
+   ranks each round acts on the inflated critical count k₁ from the previous round rather than the original k, giving
+   tower height 2r (matching Nelson 18.1's 2τ and Buss 2.4.2's 2d + 2) rather than r. In Theorem 2.2b (p. 501 bottom),
+   A_i = [e*(2, i), e*(2, i+1)) has A₀ = [2, 4), so the witness cut must be x < e*(2, i) rather than ∃j < i (x ∈ A_j)
+   (which omits 0 and 1, falsifying F(0) and failing completely at i = 0).
 
-**Q3b.** Mechanise 2.2a. Statement: for every tree-form derivation P of a closed F-free B in T₁[θ] (Parikh's Hilbert
-calculus with ∃-axioms), if val(θ) > n(P)·e*(r(P), max(1, ½k(k+1))) then T ⊢ B. The proof is the first ε-theorem with
-a count. Deliverable: a function from P to a T-derivation and a proof of the size bound.
+**Q3b.** Mechanise the repaired Theorem 2.2a (with its true ε-elimination bound) and test whether any derivation in T₁
+can actually violate the printed n·e*(r, ½k(k+1)) once k = 0 and r ≥ 1 (item 2) are fixed, or whether Sylvester's
+double-exponential blow-up is an artifact of sequential grade elimination.
 
 **Q3c.** How sharp is the tower in r? Parikh allows height r. The artifact reaches height h with
 r = 2^(h+1) − 2, because r counts every quantifier in the instantiated formula and I_h has 2^h − 1 of them. So between
@@ -133,13 +154,36 @@ definition of ⊥_c-conversions for NK′ (footnote 11: "to be defined appropria
 what is the bound on the Main Axiom then? Parikh's Theorem 4.4 and the IΔ₀ literature suggest numbers stay polynomial
 in the terms present, but Sazonov gives no theorem.
 
-## Q5. Dragalin and Orevkov 1990
+## Q5. Dragalin 1985 and Orevkov 1990: the three "short proof" theorems compared
 
-Only the first two pages of each were obtained (publisher previews; `23`, `24`); the main theorems are known here
-through zbMATH reviews. Dragalin 1985 and Orevkov 1990 give "correctness" theorems for theories with feasibility
-predicates in terms of proof size; Carbone quotes Dragalin's bound as e₂(e₄(39N, 39N), 1) for N lines. **Q5a.** State
-both theorems in the form of Q3b and put the three bounds (Parikh, Dragalin, Orevkov) on one axis: for a refutation
-with N lines, θ must be at most what?
+Primary text status:
+- **Dragalin 1985 (`23`):** pp. 58–59 read in full from the scan (formulation of T_m Q with nested predicates
+  𝒟₀ … 𝒟_{p−1}, closure family Q, majorant I and iterate M(u, n) = I^u(n)). Pp. 60–79 were not obtained; the main
+  theorem is known here from zbMATH Zbl 0604.03019: for a tree-form deduction π with v(π) formula occurrences, if
+  m_{i+1} > M(Exp₄(39·v(π)), m_i) (for Q = ∅: m_{i+1} − m_i > Exp₄(39·v(π)), a base-4 tower of height 39·v(π)), then
+  any 𝒟-free conclusion A has a T-deduction.
+- **Orevkov 1990 (`24`):** pp. 242–243 read in full from the scan, which include the complete statement of T_θ (over
+  {0, ′, +, ·}, F closed under ′, +, · and <), the measure l_F[D] (number of *distinct* formulas containing F in a
+  linear/DAG Hilbert derivation D), **Theorem 1** (p. 243: if A is F-free, n = l_F[D], and T ⊢ 2^{2n+9}_{3n+4} < θ,
+  then T ⊢ A), and Lemmas 1–2 (eliminating F-cuts to F-height ≤ 2^{2n+9}_{3n+1}, then permuting to F-regular form).
+  Pp. 244–245 (end of Lemma 3 and the second result with fixed-height tower) are known only through Sazonov's review
+  Zbl 0738.03024.
+
+None of the three theorems (Parikh 1971, Dragalin 1985, Orevkov 1990) subsumes another:
+- **Parikh 2.2a/b** charges tree occurrences n of F-closure axioms and k of F-quantifier axioms, with tower height
+  governed by the quantifier complexity r of F-formulas; F-free steps are free, and when r is fixed (e.g. r = 0 or 1)
+  the bound is polynomial or low-exponential in proof length even for huge trees.
+- **Dragalin 1985** drops all dependence on formula complexity r, at the cost of a tower of height 39·v(π) in *all*
+  tree formula occurrences (including F-free arithmetic).
+- **Orevkov 1990 Theorem 1** drops both formula complexity r and F-free lines, and works on linear/DAG derivations
+  (counting each distinct F-formula once), with tower height 3·l_F[D] + 4.
+- **At θ = 2^1000:** Dragalin's and Orevkov's bounds say nothing at all—already at v(π) = 1, Exp₄(39) ≫ 2^1000, and at
+  l_F = 0, 2^9_4 = 2^(2^(2^512)) ≫ 2^1000. Only a calculus that bounds r (or forbids cut, as in Sazonov) speaks to
+  2^1000.
+
+**Q5a.** Put the three bounds on one axis against concrete derivations: for a refutation with N DAG lines (or tree
+nodes), measure (n, k, r), v(π), and l_F[D] simultaneously, and determine how tight Orevkov's 3·l_F + 4 tower height is
+against the single-occurrence Solovay refutation of T₁[2_h].
 
 ## Q6. The ZF argument, step by step
 

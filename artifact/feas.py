@@ -166,13 +166,17 @@ def measure(root, step_axiom="Step0"):
     """All counts for the derivation ending in `root`.
 
     lines      distinct Thm nodes (a proof as a DAG: a lemma is written once)
-    tree       nodes when the DAG is unfolded to a tree (Parikh's tree form)
+    tree       nodes when the DAG is unfolded to a tree (Parikh's tree form;
+               Dragalin 1985's v(pi); Esenin-Volpin 1961's l_0)
+    lf         distinct conclusion formulas containing F (Orevkov 1990's l_F[D])
     n_dag/n    uses of the axiom F(x)->F(Sx): DAG nodes reached / tree occurrences
-    k          tree occurrences of allE whose quantified body contains F, not
-               counting substitution into an axiom (the dual of Parikh's "axioms
-               A(t) -> ExA(x) where F occurs in A"; his non-logical axioms are
-               open schemas, so instantiating one is not a quantifier axiom)
-    r          the largest number of quantifiers in such a body (Parikh's F-rank)
+    k_dag/k    DAG / tree occurrences of allE whose quantified body contains F,
+               not counting substitution into an axiom (dual of Parikh's c(P))
+    r_raw      largest number of quantifiers strictly inside such a body
+               (Parikh's Definition 2.3 as literally printed; fails when k > 0
+               and bodies are quantifier-free, see refute_boolos_chain)
+    r          largest number of quantifiers in the quantified formula itself
+               (1 + body.nq at allE, matching Hilbert-Bernays epsilon-rank >= 1)
     term       largest term occurring anywhere in a line (Sazonov's term size)
     sym_dag    total symbols of the conclusions of the DAG lines (formulas as trees)
     fmax       largest conclusion, in symbols
@@ -194,12 +198,14 @@ def measure(root, step_axiom="Step0"):
         stack.append((th, True))
         for p in th.prem:
             stack.append((p, False))
-    tree, n, k, axinst = {}, {}, {}, set()
-    r = term = sym = fmax = detours = collate = n_dag = 0
+    tree, n, k, axinst, lf_seen = {}, {}, {}, set(), set()
+    r = r_raw = term = sym = fmax = detours = collate = n_dag = k_dag = 0
     for th in order:
         t = 1 + sum(tree[id(p)] for p in th.prem)
         nn = sum(n[id(p)] for p in th.prem)
         kk = sum(k[id(p)] for p in th.prem)
+        if th.concl.hasF:
+            lf_seen.add(id(th.concl))
         if th.rule == "axiom":
             axinst.add(id(th))
             if th.info == step_axiom:
@@ -210,7 +216,9 @@ def measure(root, step_axiom="Step0"):
                 axinst.add(id(th))
             elif body.hasF:
                 kk += 1
-                r = max(r, body.nq)
+                k_dag += 1
+                r_raw = max(r_raw, body.nq)
+                r = max(r, th.prem[0].concl.nq)
             term = max(term, th.info.size)
             if th.prem[0].rule == "allI":
                 detours += 1
@@ -226,8 +234,9 @@ def measure(root, step_axiom="Step0"):
         term = max(term, th.concl.tmax)
     # Parikh counts occurrences of the axiom in tree form; an occurrence of the
     # closed axiom followed by allE is one use.
-    return dict(lines=len(order), tree=tree[id(root)], n=n[id(root)], n_dag=n_dag,
-                k=k[id(root)], r=r, term=term, sym_dag=sym, fmax=fmax,
+    return dict(lines=len(order), tree=tree[id(root)], lf=len(lf_seen),
+                n=n[id(root)], n_dag=n_dag, k=k[id(root)], k_dag=k_dag,
+                r_raw=r_raw, r=r, term=term, sym_dag=sym, fmax=fmax,
                 detours=detours, collate=collate)
 
 # ------------------------------------------------------------ the theory T1[theta]
@@ -290,6 +299,30 @@ def refute_direct(T, n):
         th = mp(inst(T.axiom("Step0"), t), th)
         t = S(t)
     return mp(T.axiom("NotTheta"), th)
+
+def iter_succ(m, t):
+    for _ in range(m):
+        t = S(t)
+    return t
+
+def refute_boolos_chain(T, m):
+    """theta = S^(2^m) 0.  Tree-form implication chain L_0 -> L_1 -> ... -> L_m
+    where L_j := forall x (F(x) -> F(S^(2^j) x)).  Uses Step0 once (n = 1),
+    k = 2m + 1 quantifier eliminations on quantifier-free bodies (r_raw = 0,
+    repaired r = 1), and no arithmetic axioms."""
+    def L(j):
+        return All("x", Imp(F(x), F(iter_succ(1 << j, x))))
+    th = T.axiom("Step0")
+    for j in range(m):
+        lj = L(j)
+        hL = assume(lj)
+        hx = assume(F(x))
+        p1 = mp(inst(hL, x), hx)
+        p2 = mp(inst(hL, iter_succ(1 << j, x)), p1)
+        step_imp = impI(allI(impI(p2, F(x)), "x"), lj)
+        th = mp(step_imp, th)
+    f_goal = mp(inst(th, ZERO), T.axiom("Zero0"))
+    return mp(T.axiom("NotTheta"), f_goal)
 
 def refute_unfolded(T, n):
     """theta = 2^(numeral n).  F never occurs under a quantifier that is
@@ -413,19 +446,23 @@ def row(name, th_desc, m_tower, root):
         raise Reject("not a closed derivation of bot")
     st = measure(root)
     ok, rhs = parikh(m_tower, st)
-    print("%-22s %-12s %7d %9d %6d %5d %2d %6d %9d %7d %4d   %-18s %s" % (
-        name, th_desc, st["lines"], st["tree"], st["n"], st["k"], st["r"],
-        st["term"], st["sym_dag"], st["fmax"], st["detours"], rhs,
-        "ok" if ok else "VIOLATED"))
+    print("%-22s %-12s %7d %9d %6d %6d %5d %3d %3d %6d %9d %7d %4d   %-18s %s" % (
+        name, th_desc, st["lines"], st["tree"], st["lf"], st["n"], st["k"],
+        st["r_raw"], st["r"], st["term"], st["sym_dag"], st["fmax"],
+        st["detours"], rhs, "ok" if ok else "VIOLATED"))
     return st
 
 def table():
-    print("%-22s %-12s %7s %9s %6s %5s %2s %6s %9s %7s %4s   %-18s %s" % (
-        "schema", "theta", "lines", "tree", "n", "k", "r", "term", "symbols",
-        "fmax", "det", "n*e*(r,k(k+1)/2)", ">= val(theta)?"))
+    print("%-22s %-12s %7s %9s %6s %6s %5s %3s %3s %6s %9s %7s %4s   %-18s %s" % (
+        "schema", "theta", "lines", "tree", "l_F", "n", "k", "r0", "r", "term",
+        "symbols", "fmax", "det", "n*e*(r,k(k+1)/2)", ">= val(theta)?"))
     for n in (8, 64, 1024):
         th = theta(0, n)
         row("direct", "S^%d 0" % n, (0, n), refute_direct(T1(th), n))
+    for m in (3, 6, 10):
+        n = 1 << m
+        th = theta(0, n)
+        row("boolos chain", "S^%d 0" % n, (0, n), refute_boolos_chain(T1(th), m))
     for n in (4, 8, 12):
         th = theta(1, n)
         row("unfolded", "2^%d" % n, (1, n), refute_unfolded(T1(th), n))
