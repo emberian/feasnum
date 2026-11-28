@@ -31,13 +31,15 @@ Primary texts and attribution for the claims below:
 Classically, $T_1[\theta] = \{F(0),\; \forall x(F(x) \to F(Sx)),\; \forall a\forall b(a=b \to F(a) \to F(b)),\; \neg F(\theta)\}$
 over true $\Pi_1$ equations for $\{0, S, +, 2^x\}$ is inconsistent for every closed term $\theta$. Across the eighteen
 definitions of "step" in `QUESTIONS.md` Q1, the cost $L_\mu(\theta)$ of the shortest refutation takes four distinct
-asymptotic shapes as $m = \mathrm{val}(\theta) = 2_h$ grows:
+asymptotic shapes as $m = \mathrm{val}(\theta) = 2_h$ grows. The rows collect bounds stated in different measures;
+where a row gives an upper bound in one measure and a lower bound in another, it says so, and no $\Theta$ is claimed
+across measures:
 
 | Regime | Cost of refuting $\neg F(\theta)$ | What forces or permits it |
 |---|---|---|
-| **Linear in $\mathrm{val}(\theta)$** | $\Theta(m)$ | Cut-free / Prawitz-normal proofs (`11`, `33` Thm 1b, `36` Thm 5.2.3, `42` App. II), or $r = 0$ in Parikh (`10` Thm 2.2a), or unary-only terms with Sazonov's term-size bound (`11` Metatheorem). |
-| **Logarithmic in $\mathrm{val}(\theta)$** | $\Theta(\log m)$ lines or $\Theta((\log m)^2)$ symbols | Cut limited to rank $r = 1$ ($F$ under one quantifier, no $2^x$: Boolos doubling `44` fn. 29), or binary numerals over $Q$ with fixed-rank Solovay cuts $F^3$ (`30` Thm 5.1, `36` Lemma 6.3.3), or acyclic flow graphs with $+, \cdot$ (`34` Thm 5.1: $\Omega(\log\log m)$ lines). |
-| **Linear/quadratic in tower height $h = \log^* m$** | $\Theta(h)$ lines, $\Theta(h^2)$ tree-formula symbols | Unrestricted cut on quantified $F$-formulas over $\{0, S, +, 2^x\}$ (`32` Lemma 2.2, `36` Thm 3.4.1, §3 below), matching the $\Omega(\log^* m)$ lower bounds of Dragalin (`23`) and Orevkov (`24` Thm 1). |
+| **Linear in $\mathrm{val}(\theta)$** | at least $m$ (uses of the successor axiom, or symbols of the largest term) | Cut-free / Prawitz-normal proofs (`11`, `33` Thm 1b, `36` Thm 5.2.3, `42` App. II); Parikh's count with **no** quantifier axiom on an $F$-formula ($k = 0$, where the repaired 2.2a gives $n \ge m$); unary-only terms with Sazonov's term-size bound (`11` Metatheorem). Parikh's *printed* rank $r = 0$ is not in this row: the Boolos chain has printed $r = 0$, $n = 1$, $k = 21$ and refutes $\neg F(S^{1024} 0)$ (§3 item 2). |
+| **Logarithmic or below in $\mathrm{val}(\theta)$** | upper bounds: $O(\log m)$ lines, $O((\log m)^2)$ symbols | Cut limited to rank $r = 1$ ($F$ under one quantifier, no $2^x$: Boolos doubling `44` fn. 29; $6\lceil\log_2 m\rceil + 6$ lines); binary numerals over $Q$ with fixed-rank Solovay cuts $F^3$ (`30` Thm 5.1, `36` Lemma 6.3.3). The lower bound cited for this regime is in another calculus and measure: acyclic flow graphs with $+, \cdot$ need $\Omega(\log\log m)$ sequents (`34` Thm 5.1). No matching lower bound in lines or symbols for the first two constructions is established here. |
+| **Linear/quadratic in tower height $h = \log^* m$** | upper bounds: $O(h)$ lines, $O(h^2)$ tree-formula symbols | Unrestricted cut on quantified $F$-formulas over $\{0, S, +, 2^x\}$ (`32` Lemma 2.2, `36` Thm 3.4.1, §2 below; measured through $h = 16$). The $\Omega(\log^* m)$ lower bounds of Dragalin (`23`, in $v(\pi)$) and Orevkov (`24` Thm 1, in $l_F$) are in their own measures. |
 | **Bounded ($O(1)$ or $O(|\theta|)$)** | $1$ use of `Step0`; $|\theta| = 3h + 1$ max term symbols | Counting only $n$ (closure-axiom occurrences) without $(k, r)$, or counting only `term_max` without normality (`artifact/feas.py`: $n = 1$, $\text{term} = 17$ at $\theta = 2^{1024}$). |
 
 Every disagreement in the literature comes from choosing different coordinates along **four independent compression axes**:
@@ -57,8 +59,8 @@ Every disagreement in the literature comes from choosing different coordinates a
 A single scalar "step count" collapses three of these axes to zero cost and is immediately gamed along whichever axis
 was left unpriced:
 - Counting **lines** alone (`dag_lines` or `tree_lines`) ignores term and formula width, making $\neg F(S^{1024} 0)$
-  refutable in $106$ DAG lines (`116` tree nodes) via `refute_boolos_chain` even with no arithmetic axioms—because line
-  100 hides a $1549$-symbol formula containing $S^{512} x$. Furthermore, "is $\Gamma \vdash \phi$ provable in $\le k$
+  refutable in $106$ DAG lines (`116` tree nodes) via `refute_boolos_chain` even with no arithmetic axioms—because one
+  line carries a $1549$-symbol formula (`fmax` in the kernel report). Furthermore, "is $\Gamma \vdash \phi$ provable in $\le k$
   lines?" is **undecidable** when function symbols are present (Buss 1991; `36` Thm 4.3.5), because unbounded terms can
   appear in $\forall$-eliminations at unit line cost.
 - Counting **term size** alone (`term_max`) makes $\neg F(2^{1024})$ refutable with maximum term size $17$ (the term
@@ -152,17 +154,19 @@ exponential rank blow-up disappear completely—even **without** primitive $\lef
    $$\Psi_0(x, v) \;:=\; (v = 0 \to F(x)) \land (v = S0 \to \neg F(x))$$
    ($F$ occurs **twice** in $\Psi_0$, once positively and once negatively). For $k \ge 0$, we want $\Psi_{k+1}(x, 0)
    \equiv \forall y(I_k(y) \to I_k(y + 2^x))$ and $\Psi_{k+1}(x, S0) \equiv \exists y(I_k(y) \land \neg I_k(y + 2^x))$.
-   Using Solovay's universal-implication Trick (8) (`36` p. 557), write $\Phi(R, x, v)$ for
+   The target is, writing $\Phi(R, x, v)$ for
    $$\big(v = 0 \to \forall y(R(y) \to R(y + 2^x))\big) \;\land\; \big(v = S0 \to \exists y(R(y) \land \neg R(y + 2^x))\big),$$
-   or directly merge the two positive calls $\Psi_k(y, u_1)$ and $\Psi_k(y + 2^x, u_2)$ into **one** positive call
-   $\Psi_k(w, u)$:
-   $$\Psi_{k+1}(x, v) \;:=\; \forall y_1\, \exists y_2\, \forall u_1\, \forall u_2\; \Big(
-     \big[\forall w\,\forall u\, \big(((w = y_1 \land u = u_1) \lor (w = y_2 \land u = u_1) \dots) \to \Psi_k(w, u)\big)\big]
-     \to \Delta(u_1, u_2, v) \Big)$$
-   - even more simply, because $\Psi_k$ is total and functional on $\{0, S0\}$ ($\forall z (\Psi_k(z, 0) \leftrightarrow
-     \neg \Psi_k(z, S0))$), for each $k \ge 0$ set (matching `refute_solovay_graph` in `kernel/src/derivations.rs`,
-     where one-occurrence `and` / `ex` macros place $\Psi_k$ under an even number of implications and hence **strictly
-     positively**):
+   a formula with the same meaning in which $\Psi_k$ occurs once. Merging the two calls $\Psi_k(y, u_1)$ and
+   $\Psi_k(y + 2^x, u_2)$ under one universal premise,
+   $$\forall y_1\, \exists y_2\, \forall u_1\, \forall u_2\; \Big(
+     \big[\forall w\,\forall u\, \big(((w = y_1 \land u = u_1) \lor \dots) \to \Psi_k(w, u)\big)\big]
+     \to \Delta(u_1, u_2, v) \Big),$$
+   does **not** do it: the bracket is the antecedent of the outer implication, so $\Psi_k$ occurs there negatively
+   and the recursion is not strictly positive. That form is discarded. The construction used instead (the one in
+   `refute_solovay_graph`, `kernel/src/derivations.rs`) relies on $\Psi_k$ being total and functional on $\{0, S0\}$
+   ($\forall z (\Psi_k(z, 0) \leftrightarrow \neg \Psi_k(z, S0))$) and puts the single call in the consequent of a
+   guard under existentially chosen truth values; its one-occurrence `and` / `ex` macros place $\Psi_k$ under an even
+   number of implications, hence **strictly positively**:
      $$\Psi_{k+1}(x, v) \;:=\;
        \forall y\, \exists y'\, \exists u_1 \in \{0, S0\}\, \exists u_2 \in \{0, S0\}\; \Big(
          H(v, u_1, u_2) \;\land\;
@@ -182,9 +186,13 @@ exponential rank blow-up disappear completely—even **without** primitive $\lef
        tree-formula symbols** (**settling Q1b**).
 
 **Consequence for Q1:** Requiring formulas to be written out as unshared trees (`sym_tree`) stops `refute_boolos_chain`
-on unary numerals ($\Omega(m)$ symbols), and Theorem 2.1 forces $\Omega(2^h)$ symbols on *unary* Solovay predicates
-without $\leftrightarrow$—but once 2-argument signed predicates (and $\neg\neg$-translation in minimal logic) are used,
-`sym_tree` refutes $T_1[2_h]$ in polynomial symbols in minimal, intuitionistic, and classical logic alike! Thus
+on unary numerals (its unfolded formulas carry the numeral: $21\,004$ symbols at $m = 1024$). Corollary 2.2 excludes
+one thing only: a uniform one-occurrence unary operator $I_k \mapsto I_{k+1}$ with the semantics of the Solovay step.
+It is not a size lower bound. No $\Omega(2^h)$ bound on unary cut predicates, or on refutations without
+$\leftrightarrow$, is proved here; what is measured is that the two-occurrence family $I_h$ has $\Theta(2^h)$ symbols
+($688\,121$ at $h = 16$). With 2-argument signed predicates, `sym_tree` refutes $T_1[2_h]$ in polynomially many symbols
+in classical logic (machine-checked through $h = 16$: $704\,423$ symbols for Ferrante–Rackoff, $6\,395\,675$ for the
+Solovay graph), and in minimal logic by the $\neg\neg$-translation argument above (not built in `kernel/`). Thus
 `sym_tree` separates unary stroke numerals $S^m 0$ from $2^n$, **but does not make $T_1[2^{1024}]$ or $T_1[2_{16}]$
 feasibly consistent**.
 
@@ -239,7 +247,8 @@ Trace the $\varepsilon$-translation $A \mapsto A^+$ directly on the **DAG** with
    $C^+ \equiv B^+(\varepsilon_x \neg B^+(x)) \to B^+(t_j^+)$, which is already counted in $k_{\text{dag}}$.
    - In `artifact/feas.py`'s `one cut level` ($2^{1000}$), `Step_1` ($\emptyset \vdash \forall u(I_1(u) \to I_1(Su))$)
      is **closed**! Hence in the $\varepsilon$-translation `Step_1`'s internal critical formulas are needed **once**,
-     not $1000$ times: the effective critical-formula count in $P^+$ is $k_{\text{dag}} = 1003$, **not** $k_{\text{tree}} = 3002$!
+     not $1000$ times: the effective critical-formula count in $P^+$ is $k_{\text{dag}} = 1004$, **not** $k_{\text{tree}} = 3002$
+     (columns `k_dag` and `k` of the kernel report, `replay/feasnum-kernel.txt`)!
 2. **Open DAG sharing breaks $(n_{\text{dag}}, k_{\text{dag}})$ completely at $k_{\text{dag}} = 0, r = 0$ in Parikh's
    $\exists$-system!** Suppose a single open node `s_open` derives $F(x) \to F(Sx)$ ($n_{\text{dag}} = 1$). For each
    closed term $t \in \{0, S0, \dots, S^{m-1} 0\}$, atomic equality and congruence from `s_open` give the open
@@ -273,7 +282,11 @@ $$T \;\vdash_{\vec{\mu}}\; A, \qquad
 
 Any single-budget theory in the literature is a projection of $\vec{\mu}$:
 - **Kreisel / Pudlák $ZF_N$ (`Design 1`):** $\text{bytes} \le N$ (or $\text{sym\_tree} \le N$).
-- **Sazonov $\vdash^n_f$ (`Design 2`):** $\text{detours} = 0$ (plus $\bot_c$ restricted to atoms) and $\text{term\_max} \le s$.
+- **Sazonov $\vdash^n_f$ (`Design 2`):** no maximal segment and $\text{term\_max} \le s$. In `kernel/`,
+  `Measures::is_normal` is: no elimination whose major premise is, directly or through a chain of $\exists$E / $\lor$E
+  minor premises, the conclusion of an introduction (`detours`) or of $\bot_E$ / $\bot_c$ (`absurd_majors`), and
+  $\bot_c$ on atoms only. That is a diagnostic on the Rust proof DAG. The normality the Sazonov results rest on is
+  checked by `reviews/sazonov/feaslib.py`, and the Lean lower bound is for a cut-free sequent calculus.
 - **Esenin-Volpin 1961/1981 (`Design 3`):** $\text{wdc} = \text{true}$ (no dangerous C-cycle in the substitution-arrow
   graph) and $\text{collate} + \text{arrow\_stroke\_max} \le B$.
 - **Parikh / Dragalin / Orevkov:** $(n, k, r)$, $\text{tree} = v(\pi)$, and $l_F$ respectively.
@@ -318,8 +331,8 @@ Any single-budget theory in the literature is a projection of $\vec{\mu}$:
 
 | Failure mode | How a naive checker breaks | Kernel defence |
 |---|---|---|
-| **64-bit integer overflow on `tree` or `sym_tree`** | A $70$-line diamond DAG of formulas or inferences wraps `u64` modulo $2^{64}$ and passes a small budget check! | Saturating arithmetic (`saturating_add`, `saturating_mul`) or `u128` throughout every measure counter; overflow saturates above any finite budget. |
+| **64-bit integer overflow on `tree` or `sym_tree`** | A $70$-line diamond DAG of formulas or inferences wraps `u64` modulo $2^{64}$ and passes a small budget check! | Saturating arithmetic (`saturating_add`) or `u128` in every measure counter, so a count never wraps. A saturated counter equals the type maximum and would pass the test `count <= u64::MAX`; `kernel::fits(count, budget)` therefore refuses a saturated counter at every budget, and `Measures::overflow` marks a record whose counts are only lower bounds (`--teeth` cases 9 and 12). |
 | **Call-stack overflow on unary numerals $S^n 0$** | Recursive AST/proof walks segfault at $n \approx 10^4$–$10^5$ (`feas.py` had to call `sys.setrecursionlimit(1000000)`). | Term builders and DAG measure passes are iterative loops over arena indices. |
 | **Variable capture under shared DAG nodes** | Renaming bound variables silently changes formula `ExprId`s or captures free variables of $t$ in `allE`. | Explicit free-variable sets on every `ExprNode`; `subst` rejects capture with `Err(Capture)` rather than silently $\alpha$-renaming behind the user's back. |
-| **Undecidability of line-bounded search** | Enumerating proofs of $\le L$ lines diverges over infinite term algebras (`36` Thm 4.3.5). | Proof-skeleton enumeration uses Robinson first-order unification with occurs-check over metavariables (`33` Lemma 4, `36` §4.2.4), reducing infinite term choice at fixed $L$ to finite skeleton search. |
-| **Hidden equality congruence / $\bot_c$ detours** | Built-in rewriting hides $\Omega(\mathrm{val}(\theta))$ evaluation steps in $0$ lines; $\bot_c$ on $\forall / \to$ formulas hides cuts inside "normal" proofs (`11` fn. 11). | Equality is axiomatic only; normality checks both I-then-E detours and atomic restriction on classical $\bot_c$. |
+| **Undecidability of line-bounded search** | Enumerating proofs of $\le L$ lines diverges over infinite term algebras (`36` Thm 4.3.5). | Not solved in general, and it cannot be. `kernel/src/search.rs` searches by lines only in a fragment where the problem is decidable: the six rules $\to$I, $\to$E, $\forall$I, $\forall$E, axiom, hypothesis, over the axioms `Zero0`, `Step0`, `NotTheta`, whose terms are $S^k$ of a name, so that skeleton unification leaves linear equations between successor depths (`depths_possible`). Under a symbol or byte budget the budget itself bounds the terms. |
+| **Hidden equality congruence / $\bot_c$ detours** | Built-in rewriting hides $\Omega(\mathrm{val}(\theta))$ evaluation steps in $0$ lines; $\bot_c$ on $\forall / \to$ formulas hides cuts inside "normal" proofs (`11` fn. 11); an introduction carried through a vacuous $\exists$E and then eliminated has no immediate I-then-E pair. | Equality is axiomatic only; `is_normal` follows segments through $\exists$E / $\lor$E, counts $\bot_E$ / $\bot_c$ conclusions used as major premises, and requires $\bot_c$ on atoms (`--teeth` cases 8 and 11). |
