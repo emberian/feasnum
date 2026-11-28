@@ -48,8 +48,12 @@ term, (n, k, r)}, give L_μ(2^1024) and L_μ(2_h) up to a constant. Known upper 
 | n (uses of the successor axiom, tree form) | 1 | 1 |
 | lines, normal derivations only | 13·2^1024 + 7 | at least val(θ) uses of the successor axiom (Parikh, r = 0); no schema written |
 
-Known lower bounds: Parikh 2.2a gives n·e*(r, ½k(k+1)) ≥ val(θ); for normal derivations in Sazonov's FEAS, largest
-term ≥ 2^1024; Nelson 18.1: a proof of φ(b), b ≥ 2_μ, with ∃-rank τ has at least 2_(μ−2τ−3) formulas; Orevkov
+Lower bounds. Parikh's Theorem 2.2a as printed, n·e*(r, ½k(k+1)) ≥ val(θ), is not one: Q3a refutes it at k = 0 and
+at r = 0 (a tree refutation of T₁[S^1024 0] has n = 1, k = 21, printed r = 0, and 1·e*(0, 231) = 231 < 1024). What
+replaces it is n·W_R(k) ≥ val(θ) with R the ε-rank of the critical F-terms (Q3a item 3; a paper proof in
+`reviews/astra-parikh-1971.md` §3, not extracted from T₁ derivations in Lean, see Q3b). For cut-free derivations in
+Sazonov's FEAS, largest term ≥ 2^1024 leaves (Q4b; false once cuts on bounded existentials are allowed, Q4e). As
+read in the sources: Nelson 18.1: a proof of φ(b), b ≥ 2_μ, with ∃-rank τ has at least 2_(μ−2τ−3) formulas; Orevkov
 Theorem 1: without quantifier cuts, height ≥ 2·2_k + 1; Pudlák 1998 Theorem 5.2.3: I(E^n(0)) needs ≥ 2_n lines
 cut-free.
 
@@ -85,11 +89,16 @@ Collected. None is known to be minimal.
 **Q2a.** Minimal DAG-line refutation of T₁[θ] for small θ, by exhaustive search or SAT over bounded derivations, in the
 artifact's calculus: θ = S^n 0 for n ≤ 8, θ = 2^(S^n 0) for n ≤ 4. Is 2n + 4 minimal for the numeral? At what n does
 a cut first beat the direct chain? (Direct 2^n: 13·2^n + 7; one level: 2n + 46; they cross at n = 2.)
-*Status (`APPARENT.md` §3, `kernel/src/search.rs`, GPT-6.2 Astra):* Certified in the `{Zero0, Step0, NotTheta}` fragment
-that **`2n + 4` is the exact global minimum of `dag_lines` for all `1 ≤ n ≤ 7`** (`6, 8, 10, 12, 14, 16, 18`; `60,180,083`
-states exhausted at `n = 7`, `0` unresolved; `3` at `n = 0`), while `L_2` reaches `19 < 20` at `n = 8`; `tree_lines`
-minima `3n + 3` certified for `0 ≤ n ≤ 4`; and over the **full 8-axiom `T₁[S^n 0]` signature**, unconditional global
-minima certified for `sym_lines` (`7` at `n = 0`, `24` at `n = 1`) and `FNP1` bytes (`23` at `n = 0`, `60` at `n = 1`).
+*Status (`APPARENT.md` §3, `kernel/src/search.rs`, GPT-6.2 Astra; outputs in `replay/search-*.txt`):* A bounded search
+over proofs in the six rules `Ax, Hyp, →I, ∀I, →E, ∀E` (no `∧, ∨, ∃, ↔, ⊥E, ⊥c`) reports, with axioms `{Zero0, Step0,
+NotTheta}`: no refutation of `T₁[S^n 0]` in fewer than `2n + 4` DAG lines for `1 ≤ n ≤ 7` (`60,180,083` states at
+`n = 7`, `0` unresolved; `3` lines at `n = 0`), and none in fewer than `3n + 3` tree lines for `0 ≤ n ≤ 4`; the direct
+chain attains both, and at `n = 8` a two-step lemma gives `19 < 20` DAG lines. With all eight axioms, in the same six
+rules: `sym_lines` minima `7` (`n = 0`) and `24` (`n = 1`), and minima `23` and `60` for the length of the canonical
+`FNP1` encoding (the verifier accepts a 12-byte stream at `n = 0`, so these are not minima over accepted streams).
+The exhaustion is a computation by `search.rs`; its completeness argument is in comments, not machine-checked, and
+whether the six omitted rules shorten any of these refutations is not settled. So the question as asked (the
+artifact's calculus, which has those rules) is answered only for the implication/universal fragment.
 
 **Q2b.** Put the six constructions above into one calculus and one measure. They are the same idea (a definable cut
 closed under a faster operation) but the constants 41, 57, 6 and "16 squarings" are not comparable as they stand.
@@ -123,11 +132,19 @@ size under a stated symbol count.
 **Q3b.** Mechanise the repaired Theorem 2.2a (with its true ε-elimination bound) and test whether any derivation in T₁
 can actually violate the printed n·e*(r, ½k(k+1)) once k = 0 and r ≥ 1 (item 2) are fixed, or whether Sylvester's
 double-exponential blow-up is an artifact of sequential grade elimination.
-*Status (`LEAN.md` §3, `lean/Feasnum/Parikh.lean`, GPT-6.2 Astra):* Mechanised in zero-dependency Lean 4.36.0 (`missed_point`,
-`interval_countermodel`, `sylvester_four`, `leaf_copying`, `parikh_22a`, `parikh_22b`, `ground_conservation_22a/b`, and
-three `#tooth` negative controls including `rank_zero_witness` reaching `128 > 120` with quantifier-free matrices). In
-prose (`reviews/astra-parikh-1971.md` §4), double-exponential growth at actual critical rank `R = 1` is proved (`M = 2^(2^20)`
-at `n = 1, k ≤ 102`), while the single-tower conjecture indexed by `r = 1 + max #Q(A)` remains open.
+*Status (`LEAN.md` §3, `lean/Feasnum/Parikh.lean`, GPT-6.2 Astra):* Open in both halves; what exists is the counting
+core. In Lean 4.36.0 (`Init` only), `parikh_22a` and `parikh_22b` take a numerical `Elimination r k n xs.length` trace
+as a hypothesis (a ledger of witness groups and leaf inequalities) and conclude, when `n · W r k < m`, that some
+`c < m` is a successor cut for the listed values. They do not take a `T₁` derivation: the translation of a proof into
+such a trace (ε-substitution, deskolemisation) is not formalised, so the theorems neither mechanise 2.2a for
+derivations nor test whether a `T₁` derivation violates the printed bound. Their content is a pigeonhole
+(`missed_point`: `n·W` charged values miss a point below `m`) plus `0 ≤ c` and transitivity of `≤`.
+`ground_conservation_22a/b` are not proof-theoretic conservation: the premise is semantic, `∀ F, F 0 → ¬F m → … → P`,
+and the proof instantiates it at `F := (· ≤ c)`; no derivation of `P` in the old theory is constructed.
+`interval_countermodel` repairs the 2.2b cut (`x < 2^(2^i)`), `sylvester_four` is `1806 > 2^10` by evaluation, and the
+`#tooth` `rank_zero_witness` records `128 > 120` with quantifier-free matrices. In prose
+(`reviews/astra-parikh-1971.md` §4), double-exponential growth at actual critical rank `R = 1` is argued
+(`M = 2^(2^20)` at `n = 1, k ≤ 102`); the single-tower conjecture indexed by `r = 1 + max #Q(A)` is open.
 
 **Q3c.** How sharp is the tower in r? Parikh allows height r. The artifact reaches height h with
 r = 2^(h+1) − 2, because r counts every quantifier in the instantiated formula and I_h has 2^h − 1 of them. So between
@@ -166,14 +183,28 @@ definition of ⊥_c-conversions for NK′ (footnote 11: "to be defined appropria
 **Q4e.** §6's liberalisation, "cut formulas must contain only bounded quantifiers; bounded induction may be allowed":
 what is the bound on the Main Axiom then? Parikh's Theorem 4.4 and the IΔ₀ literature suggest numbers stay polynomial
 in the terms present, but Sazonov gives no theorem.
-*Status (`LEAN.md` §2, `lean/Feasnum/Sazonov.lean`, `reviews/grok-sazonov-1995.md`, `reviews/sazonov/bounded_cuts.py`):*
-`Q4a`–`Q4c` are mechanised in Lean 4.36.0 (`feas0_nat_sound`, `feas_metatheorem` proving `≥ 2^1024` leaves / `2^1025 + 1`
-AST / `4·2^1024 + 3` infix symbols, `m_numeral_lower_bound`, four inhabited Fact 4 proofs, and `Teeth.cutFive` breaking
-`2^5` in `11` leaves with `Cut`); Grok's Python suite (`reviews/sazonov/`) checks Facts 3, 4, and 5. On `Q4e`, **GPT-6.2
-Astra** (`reviews/sazonov/bounded_cuts.py`, `reviews/astra-wave2-critique.md` §4) refutes arbitrary syntactically bounded
-cuts: chaining 1,024 existential detours `∃v (v ≤ a + a ∧ Q_{i+1}(v))` whose bound uses the previous eigenvariable `a`
-proves `⊥` in **1,026 leaves** (`16,505` ND nodes)—showing Sazonov §6's bound requires **unabbreviated / witness-free**
-bounds rather than arbitrary `Δ_0` syntax.
+*Status (`LEAN.md` §2, `lean/Feasnum/Sazonov.lean`, `reviews/grok-sazonov-1995.md`, `reviews/sazonov/`):*
+- `Q4a`: a 14-sentence `FEAS₀` is pinned and `feas0_nat_sound` proves each sentence true in ℕ.
+- `Q4b`: mechanised for **cut-free one-sided LK only**. `feas_metatheorem (d : FromFEAS false .bot)` gives `≥ 2^1024`
+  leaves, `≥ 2^1025 + 1` AST nodes and `≥ 4·2^1024 + 3` infix symbols in some term of `d`; `false` switches the cut
+  rule off. The statement asked for, every normal classical natural deduction, is not in Lean: the translation from
+  natural deduction and the `NK′` normalisation are the paper arguments of `reviews/grok-sazonov-1995.md` §§4, 6.
+  The theorem is a lower bound; the derivation that attains it is checked by the Python suite, not by Lean. The
+  threshold is exactly `2^1024` under leaf count and moves to the other two values under the other two conventions.
+- `Q4c`: `m_numeral_lower_bound` (`≥ 2^n` leaves for `M(ν(n))`, `n ≤ 1024`, same cut-free LK), four Fact 4 proofs
+  inhabited in Lean, and `Teeth.cutFive`, which proves `M(ν(5))` with largest term `11 < 32` leaves once `Cut` is on.
+  Grok's Python suite checks Facts 3, 4 and 5 as normal natural deductions (`replay/check_feas.txt`).
+- `Q4d`: paper argument only (review §6).
+- `Q4e`: the bound does not survive the liberalisation as stated. With cuts on bounded existentials whose bound may
+  mention an earlier eigenvariable, 1,024 detours `∃v (v ≤ a + a ∧ Q_{i+1}(v))` refute the Main Axiom in a derivation
+  of `16,505` nodes whose largest term has **1,026** leaves (GPT-6.2 Astra, `reviews/sazonov/bounded_cuts.py`).
+  Requiring closed, fully written bounds does not restore it: one such cut followed by `d` doublings of its
+  eigenvariable leaves a largest term of `max(2^(1024−d), 2^d)` leaves, `2^1023` at `d = 1` (Devin) and `2^512` at
+  `d = 512` (`reviews/sazonov/closed_bound_cut.py`, executed at cutoffs 2 to 5, a schema at cutoff 10). What does
+  restore `2^1024` is a size condition, not a syntactic one: the leaf budget must hold for every term **after each
+  cut eigenvariable is replaced by its witness**, everywhere it occurs (later bounds, matrices, arithmetic and Main
+  Axiom instances). That is the cut-free bound applied to the normal form (review §7, paper argument). No bound is
+  proved for closed-bound cuts beyond these constructions, and nothing for bounded induction.
 
 ## Q5. Dragalin 1985 and Orevkov 1990: the three "short proof" theorems compared
 
@@ -256,8 +287,9 @@ evaluate to true? This is a finite computation and gives the actual trade-off hi
 *Status (`ZF.md`, `kernel/src/zf_checks.rs`, GPT-6.2 Astra):* `zf_checks.rs` implements `F(D_l, K_l)` clauses B, C, E–H,
 Condition II `F_p, G_p, H_p` (`Q6d` sharp `2^l − 1` stroke bound verified at `1, 3, 7, 15, 31`), `wdc` and `--ed` range
 solving, and finite `(K_j, D_ρ)` truth evaluation (`Q6e` exact criteria proved), checking positive derivations of
-singleton/Kuratowski pair projections (with distinct coextensive empty seeds), pure `{∈, =, [·], +}` enumeration of finite
-unions (`438` lines, `19,712` collation ticks, `Q7`), bounded Power+Separation, term-witnessed Replacement, and graded
+singleton/Kuratowski pair projections (with distinct coextensive empty seeds), pure `{∈, =, [·], +}` enumeration of the
+union of two pairs `{a1, a2} ∪ {b1, b2}` (a fixed four-element example, not a construction for arbitrary finite sets;
+`438` lines, `19,712` collation ticks, `Q7`), bounded Power+Separation, term-witnessed Replacement, and graded
 Infinity (`Q6a`).
 
 ## Q7. His reduction of consistency to a length lower bound
