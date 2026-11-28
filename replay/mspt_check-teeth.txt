@@ -1,0 +1,47 @@
+$ cargo run --release --manifest-path kernel/Cargo.toml --bin mspt_check -- --teeth
+commit b0e8cdb
+A two cuts (124 reachable lines)
+  K=[0,0]  source 2 (reachable 2) axiom Step0: Step0 is false at the top K event
+  K=[0,3]  source 2 (reachable 2) axiom Step0: Step0 is false at the top K event
+  First sort error  source 7 (reachable 7) axiom SuccExp0: sort rejection: sort mismatch: expected series 0, found 1
+A Ferrante-Rackoff (513 reachable lines)
+  K=[0,0]  source 2 (reachable 2) axiom Step0: Step0 is false at the top K event
+  K=[0,3]  source 2 (reachable 2) axiom Step0: Step0 is false at the top K event
+  First sort error  source 7 (reachable 7) axiom SuccExp0: sort rejection: sort mismatch: expected series 0, found 1
+A Solovay graph (1223 reachable lines)
+  K=[0,0]  source 7 (reachable 7) AllE: guard E_K(S0) is false
+  K=[0,3]  source 25 (reachable 25) BotC: BotC uses classical reductio
+  After constructive replacement  source 27 (reachable 27) axiom Step0: Step0 is false at the top K event
+  First sort error  source 133 (reachable 133) Assume: sort rejection: sort mismatch: expected series 0, found 1
+A countermodels: K=[0,0] or [0,3], N=[0,2^1024], theta=2^1024. At x=max K, S_K(x) is undefined. At x=0, exp_KN(x)=1 in N. Even after spelling that value S_K(0) in K=[0,3], 3+_K 1 is undefined.
+B  Trad N + ungraded K successor + total homomorphic iota + shortness: closed absurdity; 124 source lines, 351 guarded ND lines
+   K_0=[0,2], K_1=[0,3], N=[0,2^1024]: graded successor true; F_0(2), F_1(3) true; F_0(3), F_1(4) false. With iota defined through 1, S_K(1) exists and F_1(2) fails.
+C. Graded arithmetic
+Successor proofs at base 3. The horizon column is the minimum M_K.
+ k | chain lines arrows max-w horizon | parallel lines arrows max-w horizon
+ 1 |           7      2     1       4 |              7      2     1       4
+ 2 |          16      4     2       5 |              9      4     1       4
+ 4 |          34      8     4       7 |             13      8     1       4
+ 8 |          70     16     8      11 |             21     16     1       4
+Isles 4, two successors: 21 lines, arrows = 6, max w = 2, minimum M_K = 5 at base 3 (2 over all bases)
+K_0 addition, left zero: 123 lines, arrows = 1, max w = 0, minimum M_K = 3 at base 3 (3 over all bases)
+K_0 addition, left successor: 178 lines, arrows = 2, max w = 0, minimum M_K = 3 at base 3 (3 over all bases)
+K_0 addition, commutativity: 391 lines, arrows = 153, max w = 0, minimum M_K = 3 at base 3 (3 over all bases)
+K_0 addition, associativity: 237 lines, arrows = 1, max w = 0, minimum M_K = 3 at base 3 (3 over all bases)
+K_0 addition, monotonicity: 292 lines, arrows = 49, max w = 0, minimum M_K = 3 at base 3 (3 over all bases)
+The same five addition proofs also check at base 2, max w = 1, horizon 3, with zero Ground lines.
+K_1 addition, left zero: 180 lines, arrows = 1, max w = 1, minimum M_K = 4 at base 3 (4 over all bases)
+K_1 addition, left successor: 268 lines, arrows = 2, max w = 1, minimum M_K = 4 at base 3 (4 over all bases)
+K_1 addition, commutativity: 564 lines, arrows = 475, max w = 1, minimum M_K = 4 at base 3 (4 over all bases)
+K_1 addition, associativity: 370 lines, arrows = 1, max w = 1, minimum M_K = 4 at base 3 (4 over all bases)
+K_1 addition, monotonicity: 416 lines, arrows = 81, max w = 1, minimum M_K = 4 at base 3 (4 over all bases)
+parity on K_4: 37 lines, arrows = 9, max w = 4, minimum M_K = 8 at base 4 (8 over all bases)
+K < N0 < N1, power, strict order and tower: 61 lines, arrows = 0, max w = 0, minimum M_K = 11 at base 11 (11 over all bases)
+teeth AllE: AllE needs a proof of E at the actual substitution term. In K=[0,3], every variable designates and S(3) does not. ExI rejects the same false guard.
+teeth groundEscape: line 2: Carnap list does not cover the final range exactly. S(0) designates at cap 1; the closed arrow lifts x from grade 0 to 1 and exposes the missing case x=1.
+teeth exp_K: K constructor degree exceeds one: 2^2 = 4 > 2 + 1. In K=[0,4], the proposed output 4 for input 2 exceeds the one-step range [0,3].
+teeth contraction: wdc: dangerous C-cycle through Slot(0, 0) -> Slot(1, 0) (cost 1). Erasing u -> b at MP gives b and v the same [0,2] range. For b=2 there is no v=S(b). Identical uses retain multiplicity two.
+teeth Ext: line 3: Carnap list does not cover the final range exactly. All x <= 1 on [0,1]; x=2 falsifies its extension to [0,2].
+teeth Short: line 1: wrong designation for theta. The schema instance at 0 is syntactically admitted and false in every model, since iota(0)=0.
+teeth monotone designation: endpoint shortcut equals enumeration on 324 quantified designation checks covering every term constructor.
+exit 0

@@ -39,6 +39,9 @@ quick)
     kernel mspt_check-teeth mspt_check --teeth
     kernel apparent_check apparent_check
     kernel apparent_check-teeth apparent_check --teeth
+    # Writes plus identity certificates with no arrow products (the default run adds the products).
+    kernel apparent_check-case-cuts-2-10-dag apparent_check --case cuts 2 10 dag id
+    kernel apparent_check-case-cuts-2-10-tree apparent_check --case cuts 2 10 tree id
     kernel apparent_check-search apparent_check --search
     pyrun closed_bound_cut -B reviews/sazonov/closed_bound_cut.py
     pyrun feas -B artifact/feas.py

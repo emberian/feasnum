@@ -1,0 +1,9 @@
+$ python3 -B reviews/sazonov/closed_bound_cut.py (Python 3.14.7)
+commit b0e8cdb
+cutoff 2, 1 doubling(s) of the eigenvariable: closed bottom, 83 DAG nodes, 1 detour (ex), bound u(3) closed with 8 leaves, written sizes {'lambda': 8, 'alpha': 16, 'pi': 32}, cut-free threshold 16 leaves, largest leaf count after substituting the witness 16
+cutoff 3, 1 doubling(s) of the eigenvariable: closed bottom, 123 DAG nodes, 1 detour (ex), bound u(7) closed with 128 leaves, written sizes {'lambda': 128, 'alpha': 256, 'pi': 512}, cut-free threshold 256 leaves, largest leaf count after substituting the witness 256
+cutoff 4, 1 doubling(s) of the eigenvariable: closed bottom, 199 DAG nodes, 1 detour (ex), bound u(15) closed with 32768 leaves, written sizes {'lambda': 32768, 'alpha': 65536, 'pi': 131072}, cut-free threshold 65536 leaves, largest leaf count after substituting the witness 65536
+cutoff 3, 4 doubling(s) of the eigenvariable: closed bottom, 124 DAG nodes, 1 detour (ex), bound u(4) closed with 16 leaves, written sizes {'lambda': 16, 'alpha': 33, 'pi': 67}, cut-free threshold 256 leaves, largest leaf count after substituting the witness 256
+cutoff 4, 8 doubling(s) of the eigenvariable: closed bottom, 200 DAG nodes, 1 detour (ex), bound u(8) closed with 256 leaves, written sizes {'lambda': 256, 'alpha': 513, 'pi': 1027}, cut-free threshold 65536 leaves, largest leaf count after substituting the witness 65536
+cutoff 5, 16 doubling(s) of the eigenvariable: closed bottom, 348 DAG nodes, 1 detour (ex), bound u(16) closed with 65536 leaves, written sizes {'lambda': 65536, 'alpha': 131073, 'pi': 262147}, cut-free threshold 4294967296 leaves, largest leaf count after substituting the witness 4294967296
+exit 0

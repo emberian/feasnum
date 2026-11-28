@@ -1,0 +1,11 @@
+$ cargo run --release --manifest-path kernel/Cargo.toml --bin apparent_check -- --search
+commit b0e8cdb
+symbols n=0 upper=7 excluded_through=6 budget=6 states=0 unresolved=0
+symbols n=1 upper=24 excluded_through=23 budget=23 states=351 unresolved=0
+bytes n=0 upper=23 excluded_through=22 budget=22 states=0 unresolved=0
+bytes n=1 upper=60 excluded_through=59 budget=59 states=64 unresolved=0
+dag n=0 upper=3 excluded_through=2 budget=2 states=0 unresolved=0
+dag n=1 upper=6 excluded_through=5 budget=5 states=0 unresolved=0
+tree n=0 upper=3 excluded_through=2 budget=2 states=0 unresolved=0
+tree n=1 upper=6 excluded_through=5 budget=5 states=0 unresolved=0
+exit 0

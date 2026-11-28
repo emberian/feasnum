@@ -1,0 +1,48 @@
+$ python3 -B reviews/sazonov/check_feas.py (Python 3.14.7)
+commit b0e8cdb
+boundary…
+FEAS₀ on a box…
+  points {'LOG_0': 1, 'LOG_1': 1, 'LE_REFL': 500, 'LE_TRANS': 64000, 'ANTISYM': 14400, 'DOUB': 14400, 'NZ_DBL': 500, 'LOG_MONO': 14400, 'LOG_LE': 500, 'SUCC_LE': 500, 'SUCC_NZ': 500, 'ADD_ZERO_R': 500, 'ADD_ZERO_L': 500, 'ADD_SUCC': 14400}
+arithmetic lemmas…
+  u(10)=ν(1024) axioms ['ADD_SUCC', 'ADD_ZERO_L', 'ADD_ZERO_R']
+  10 ≤ log(u(10)) checked
+Fact 4…
+S(0): dag=8 tree=8 λ=1 α=3 π=7 axioms=3
+¬S(10): dag=15 tree=17 λ=11 α=21 π=41 axioms=2
+∃x(S(x)∧¬S(x+1)): dag=73 tree=84 λ=11 α=21 π=41 axioms=5
+M(0): dag=11 tree=11 λ=2 α=3 π=5 axioms=4
+¬M(1024): dag=95 tree=267 λ=1024 α=2048 π=4096 axioms=10
+∀x(M(x)→M(x+1)): dag=15 tree=16 λ=2 α=4 π=8 axioms=2
+∀x≤y(S(y)→S(x)): dag=15 tree=15 λ=1 α=3 π=7 axioms=1
+∀x≤y(M(y)→M(x)): dag=18 tree=19 λ=1 α=2 π=4 axioms=1
+∀x(S(x)→M(x)): dag=31 tree=33 λ=2 α=4 π=8 axioms=5
+Fact 5…
+Fact 5: dag=5259 tree=41235 λ=1026 α=2051 π=4101 axioms=12
+Fact 3…
+Fact 3: dag=14452 tree=3719944 λ=1026 α=2051 π=6146 axioms=13
+cut-free LK…
+  S(0): lk_lines=14 raa=0
+  ¬S(10): lk_lines=28 raa=0
+  ∃x(S(x)∧¬S(x+1)): lk_lines=221 raa=10
+  M(0): lk_lines=27 raa=0
+  ¬M(1024): lk_lines=367 raa=0
+  ∀x(M(x)→M(x+1)): lk_lines=37 raa=0
+  ∀x≤y(S(y)→S(x)): lk_lines=22 raa=0
+  ∀x≤y(M(y)→M(x)): lk_lines=33 raa=0
+  ∀x(S(x)→M(x)): lk_lines=76 raa=0
+  Fact 5: lk_lines=24009 raa=0
+  Fact 3: lk_lines=54679 raa=0
+detour rejected…
+   maximal segment at impE fed by impI
+thresholds…
+  bot c=1: dag=55 tree=82 λ=4 α=9 π=19 doub=2
+  bot c=2: dag=77 tree=162 λ=16 α=33 π=67 doub=4
+  bot c=3: dag=117 tree=360 λ=256 α=513 π=1027 doub=8
+  bot c=10: dag=9289 tree=1619720 λ=179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137216 α=359538626972463181545861038157804946723595395788461314546860162315465351611001926265416954644815072042240227759742786715317579537628833244985694861278948248755535786849730970552604439202492188238906165904170011537676301364684925762947826221081654474326701021369172596479894491876959432609670712659248448274433 π=719077253944926363091722076315609893447190791576922629093720324630930703222003852530833909289630144084480455519485573430635159075257666489971389722557896497511071573699461941105208878404984376477812331808340023075352602729369851525895652442163308948653402042738345192959788983753918865219341425318496896548867 doub=1024
+  M(ν(0)): {'dag_lines': 11, 'tree_nodes': 11, 'lambda': 2, 'alpha': 3, 'pi': 5, 'doub_instances': 0}
+  M(ν(1)): {'dag_lines': 19, 'tree_nodes': 24, 'lambda': 2, 'alpha': 4, 'pi': 8, 'doub_instances': 1}
+  M(ν(2)): {'dag_lines': 25, 'tree_nodes': 40, 'lambda': 4, 'alpha': 8, 'pi': 16, 'doub_instances': 2}
+  M(ν(5)): {'dag_lines': 43, 'tree_nodes': 106, 'lambda': 32, 'alpha': 64, 'pi': 128, 'doub_instances': 5}
+  M(ν(10)): {'dag_lines': 73, 'tree_nodes': 276, 'lambda': 1024, 'alpha': 2048, 'pi': 4096, 'doub_instances': 10}
+wrote results.json
+exit 0

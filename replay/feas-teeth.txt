@@ -1,0 +1,10 @@
+$ python3 -B artifact/feas.py --teeth (Python 3.14.7)
+commit b0e8cdb
+rejected  detach with the wrong minor premise          (impE: antecedent and minor premise differ)
+rejected  generalise over a variable free in a hypothesis (allI: x is free in a hypothesis)
+rejected  instantiate with capture                     (allE: substituting y for x under binder y)
+rejected  forge a theorem                              (theorems are made by rules only)
+rejected  use an axiom that is not in the theory       (no axiom Induction)
+rejected  refute with one successor step missing       (impE: antecedent and minor premise differ)
+rejected  count a derivation with an undischarged hypothesis (not a closed derivation of bot)
+exit 0

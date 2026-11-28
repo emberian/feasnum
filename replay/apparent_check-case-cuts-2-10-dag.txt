@@ -1,0 +1,4 @@
+$ cargo run --release --manifest-path kernel/Cargo.toml --bin apparent_check -- --case cuts 2 10 dag id
+commit b0e8cdb
+cuts h=2 n=10 tree=false mode=None lines=124 writes=2988 ids=618 before_final=3591 id_ticks=14 total_ticks=3606
+exit 0

@@ -1,0 +1,68 @@
+$ cargo run --release --manifest-path kernel/Cargo.toml --bin feasnum-kernel
+commit b0e8cdb
+=== Suite A: Core T1[theta] derivations (cross-checked with stream round-trip & detour-normalised Step0 count) ===
+schema                   theta         bytes  lines       tree   l_F     n     k n_dag k_dag   r  term  sym_lines    fmax norm   norm0  wdcD
+direct                   S^8 0           165     20         27    19     8     0     8     0   0     9        178      20  yes       8    ok
+direct                   S^64 0         1081    132        195   131    64     0    64     0   0    65       6702     132  yes      64    ok
+direct                   S^1024 0      22073   2052       3075  2051  1024     0  1024     0   0  1025    1581582    2052  yes    1024    ok
+lemma4 (S^8 witness)     S^8 0           164     19         37    18     8     2     4     2   1     9        139      17   no       8    ok
+boolos tree chain        S^8 0           242     36         39    23     1     7     0     7   1     9        320      25   no       8    ok
+dag unary doubling       S^8 0           205     25         62    20     8     7     2     5   1     9        199      17   no       8   CYC
+boolos tree chain        S^64 0          868     66         72    38     1    13     0    13   1    65       1596     109   no      64    ok
+dag unary doubling       S^64 0          773     43        510    32    64    63     2    11   1    65       1058     101   no      64   CYC
+boolos tree chain        S^1024 0      10734    106        116    58     1    21     0    21   1  1025      21004    1549   no    1024    ok
+dag unary doubling       S^1024 0      10557     67       8190    48  1024  1023     2    19   1  1025      14598    1541   no    1024   CYC
+unfolded normal          2^4            2551    215        290   164    16     0    16     0   0    22       5931      89  yes      16    ok
+unfolded normal          2^8           43103   3335       4610  2564   256     0   256     0   0    56     211307     225  yes     256    ok
+unfolded normal          2^12         866852  53255      73730 40964  4096     0  4096     0   0   106    6144139     425  yes    4096    ok
+one cut level            2^4             577     54        114    44     1    14     1     8   3     8        609      29   no      16   CYC
+one cut level            2^8             724     62        198    52     1    26     1    12   3    12        811      34   no     256   CYC
+one cut level            2^12            872     70        282    60     1    38     1    16   3    16       1061      42   no    4096   CYC
+one cut level            2^64           2837    174       1374   164     1   194     1    68   3    68       8679     146   no  >2M-tk   CYC
+one cut level            2^1000        43146   2046      21030  2036     1  3002     1  1004   3  1004    1532955    2018   no  >2M-tk   CYC
+2 cut levels (2-occ)     exp^2(3)       1399    110        238    87     1    31     1    19   7    10       1815      52   no     256   CYC
+2 cut levels (2-occ)     exp^2(10)      1797    124        525   101     1    73     1    26   7    17       2494      66   no  >2M-tk   CYC
+3 cut levels (2-occ)     exp^3(0)       2013    145        260   114     1    33     1    26  11    10       3018      77   no       4   CYC
+5 cut levels (2-occ)     exp^5(0)       4798    259        730   204     1   100     1    54  47    16      14287     329   no  >2M-tk   CYC
+8 cut levels (2-occ)     exp^8(0)      10711    430       1885   339     1   268     1    96 383    25     120043    2681   no  >2M-tk   CYC
+12 cut levels (2-occ)    exp^12(0)     21827    658       4265   519     1   618     1   152 6143    37    1934373   43001   no  >2M-tk   CYC
+16 cut levels (2-occ)    exp^16(0)     36812    886       7605   699     1  1112     1   208 98303    49   30964751  688121   no  >2M-tk   CYC
+
+=== Suite B: Single-occurrence cut shortening (settling Q1b & Q3c up to tower height h = 16) ===
+schema                   theta         bytes  lines       tree   l_F     n     k n_dag k_dag   r  term  sym_lines    fmax norm   norm0  wdcD
+Ferrante-Rackoff h=1     exp^1(4)       2456    220        738    90     1    52     1    22   7     8       2848      68   no       0   CYC
+Ferrante-Rackoff h=2     exp^2(10)      6607    513       7767   208     1   623     1    72  13    15      12129     136   no       0   CYC
+Ferrante-Rackoff h=3     exp^3(0)       8434    661       3352   256     1   271     1    92  16    10      18023     147   no       0   CYC
+Ferrante-Rackoff h=5     exp^5(0)      16317   1221      35962   468     1  2982     1   192  28    10      58602     259   no       0   CYC
+Ferrante-Rackoff h=8     exp^8(0)      28142   2061    1001959   786     1 83472     1   342  46    11     163803     427   no       0   CYC
+Ferrante-Rackoff h=12    exp^12(0)     44201   3181   81307723  1210     1 6775606     1   542  70    15     386825     651   no       0   CYC
+Ferrante-Rackoff h=16    exp^16(0)     60557   4301 6586144687  1634     1 548845340     1   742  94    19     704423     875   no       0   CYC
+Solovay graph h=1        exp^1(4)       6202    468       3666   195     1   195     1    46  13     8      19418     311   no       0   CYC
+Solovay graph h=2        exp^2(10)     18168   1223      28094   421     1  1388     1   123  26    15      92717     591   no       0   CYC
+Solovay graph h=3        exp^3(0)      26593   1925      11148   598     1   516     1   177  44    10     192491     966   no       0   CYC
+Solovay graph h=5        exp^5(0)      49105   3407      58436  1026     1  2704     1   319  80    10     576521    1734   no       0   CYC
+Solovay graph h=8        exp^8(0)      83408   5630     512418  1668     1 23752     1   532 134    11    1541411    2886   no       0   CYC
+Solovay graph h=12       exp^12(0)    133753   8594    8333194  2524     1 386472     1   816 206    15    3553775    4422   no       0   CYC
+Solovay graph h=16       exp^16(0)    191555  11558  133513970  3380     1 6192392     1  1100 278    19    6395675    5958   no       0   CYC
+
+=== Suite C: T2[2^(2^m)] normal repeated squaring (Carbone 2000 Ex. 4.1, k=0, r=0) ===
+schema                   theta         bytes  lines       tree   l_F     n     k n_dag k_dag   r  term  sym_lines    fmax norm   norm0  wdcD
+T2 normal squaring       2^(2^2)         399     34         90    29     3     0     2     0   0    13        558      55  yes       2    ok
+T2 normal squaring       2^(2^4)         575     52        390    45    15     0     4     0   0    49       1872     199  yes       4    ok
+T2 normal squaring       2^(2^10)       1270    106      25590    93  1023     0    10     0   0  3073     104958   12295  yes      10    ok
+
+=== Suite D: Kreisel's Three Failures (Q8a globally minimal 1-line threshold witnesses) ===
+1. Detachment vs internal MP (axioms A := F(0), AB := F(0) -> F(S0)):
+   |- A -> ((A -> B) -> B) : 5 DAG lines (42 bytes, 0 axioms)
+   T |- A                  : 1 DAG line
+   T |- A -> B             : 1 DAG line
+   T |- B                  : 3 DAG lines (provably unprovable at budget N = 1 line)
+2. Non-transitivity of equality (axioms 0 = c, c = d, Trans):
+   T |- 0 = c : 1 DAG line
+   T |- c = d : 1 DAG line
+   T |- 0 = d : 8 DAG lines (provably unprovable at budget N = 1 line)
+3. Failure of extensionality on HF terms (empty vs union(empty, empty)):
+   T |- E1 (subset ->)          : 1 DAG line
+   T |- E2 (subset <-)          : 1 DAG line
+   T |- empty = union(empty,..) : 7 DAG lines (provably unprovable at budget N = 1 line)
+exit 0

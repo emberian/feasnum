@@ -1,0 +1,17 @@
+$ cargo run --release --manifest-path kernel/Cargo.toml --bin feasnum-kernel -- --teeth
+commit b0e8cdb
+rejected  detach with wrong minor premise                  (impE: antecedent F(S0) and minor premise F(0) differ)
+rejected  generalise over variable free in hypothesis      (allI: x is free in hypothesis F(x))
+rejected  instantiate with variable capture                (capture: substituting y for x under binder y)
+rejected  use an axiom not in the theory                   (no axiom Induction)
+rejected  refute with one successor step missing           (impE: antecedent F(S^4 0) and minor premise F(SSS0) differ)
+rejected  count derivation with undischarged hypothesis    (derivation has undischarged hypotheses)
+rejected  stream exceeding byte budget                     (stream length 164 exceeds budget 163)
+rejected  corrupted binary proof stream                    (stream: step index out of bounds)
+verified  non-atomic BotC flagged non-normal           (non_atomic_botc=18)
+verified  80-deep formula diamond saturates u64::MAX   (no wrap-around)
+verified  conjunction-projection wdc cycle & ExI weight (critic probe caught)
+verified  maximal segment through vacuous ExE non-normal (detours=1, of which through ExE/OrE=1)
+verified  BotE conclusion as major premise non-normal   (absurd_majors=1)
+verified  saturated counter fits no budget             (overflow flag set, u64::MAX refused)
+exit 0

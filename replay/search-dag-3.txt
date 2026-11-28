@@ -1,0 +1,4 @@
+$ cargo run --release --manifest-path kernel/Cargo.toml --bin apparent_check -- --search dag 3
+commit b0e8cdb
+dag n=3 upper=10 excluded_through=9 budget=9 states=0 unresolved=0
+exit 0

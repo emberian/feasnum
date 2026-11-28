@@ -1,0 +1,30 @@
+$ cargo run --release --manifest-path kernel/Cargo.toml --bin apparent_check
+commit b0e8cdb
+direct h=0 n=8 tree=false mode=None lines=20 writes=214 ids=54 before_final=257 id_ticks=10 total_ticks=268
+direct h=0 n=64 tree=false mode=None lines=132 writes=8782 ids=2210 before_final=10925 id_ticks=66 total_ticks=10992
+direct h=0 n=1024 tree=false mode=None lines=2052 writes=2106382 ids=526850 before_final=2632205 id_ticks=1026 total_ticks=2633232
+lemma h=0 n=8 tree=false mode=None lines=19 writes=166 ids=34 before_final=189 id_ticks=10 total_ticks=200
+boolos h=0 n=10 tree=false mode=None lines=106 writes=25247 ids=4277 before_final=28497 id_ticks=1026 total_ticks=29524
+fr h=1 n=10 tree=false mode=None lines=232 writes=4969 ids=1321 before_final=6276 id_ticks=13 total_ticks=6290
+fr h=2 n=10 tree=false mode=None lines=513 writes=17132 ids=4767 before_final=21884 id_ticks=14 total_ticks=21899
+sg h=1 n=10 tree=false mode=None lines=480 writes=28913 ids=9418 before_final=38317 id_ticks=13 total_ticks=38331
+sg h=2 n=10 tree=false mode=None lines=1223 writes=120698 ids=37593 before_final=158276 id_ticks=14 total_ticks=158291
+cuts h=1 n=4 tree=false mode=Some(Local) lines=54 writes=732 ids=138 before_final=862 id_ticks=7 total_ticks=1167 seeds=19 F_tilde=38 max_size=13 max_ground=16 open=true
+cuts h=1 n=4 tree=false mode=Some(Detach) lines=54 writes=732 ids=138 before_final=862 id_ticks=7 total_ticks=1167 seeds=19 F_tilde=38 max_size=13 max_ground=16 open=true
+cuts h=1 n=4 tree=false mode=Some(Sealed) lines=54 writes=732 ids=138 before_final=862 id_ticks=7 total_ticks=904 seeds=19 F_tilde=19 max_size=7 max_ground=4 open=true
+cuts h=1 n=4 tree=true mode=Some(Local) lines=114 writes=1660 ids=291 before_final=1943 id_ticks=7 total_ticks=2302 seeds=37 F_tilde=56 max_size=13 max_ground=16 open=true
+cuts h=1 n=4 tree=true mode=Some(Detach) lines=114 writes=1660 ids=291 before_final=1943 id_ticks=7 total_ticks=2302 seeds=37 F_tilde=56 max_size=13 max_ground=16 open=true
+cuts h=1 n=4 tree=true mode=Some(Sealed) lines=114 writes=1660 ids=291 before_final=1943 id_ticks=7 total_ticks=2039 seeds=37 F_tilde=37 max_size=7 max_ground=4 open=true
+cuts h=1 n=8 tree=false mode=Some(Local) lines=62 writes=964 ids=204 before_final=1156 id_ticks=11 total_ticks=1883 seeds=23 F_tilde=58 max_size=21 max_ground=256 open=true
+cuts h=1 n=8 tree=false mode=Some(Detach) lines=62 writes=964 ids=204 before_final=1156 id_ticks=11 total_ticks=1883 seeds=23 F_tilde=58 max_size=21 max_ground=256 open=true
+cuts h=1 n=8 tree=false mode=Some(Sealed) lines=62 writes=964 ids=204 before_final=1156 id_ticks=11 total_ticks=1202 seeds=23 F_tilde=23 max_size=9 max_ground=8 open=true
+cuts h=1 n=8 tree=true mode=Some(Local) lines=198 writes=3088 ids=549 before_final=3625 id_ticks=11 total_ticks=4478 seeds=65 F_tilde=100 max_size=21 max_ground=256 open=true
+cuts h=1 n=8 tree=true mode=Some(Detach) lines=198 writes=3088 ids=549 before_final=3625 id_ticks=11 total_ticks=4478 seeds=65 F_tilde=100 max_size=21 max_ground=256 open=true
+cuts h=1 n=8 tree=true mode=Some(Sealed) lines=198 writes=3088 ids=549 before_final=3625 id_ticks=11 total_ticks=3797 seeds=65 F_tilde=65 max_size=9 max_ground=8 open=true
+cuts h=2 n=10 tree=false mode=Some(Local) lines=124 writes=2988 ids=618 before_final=3591 id_ticks=14 total_ticks=6880 seeds=46 F_tilde=152 max_size=28 max_ground=179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137216 open=true
+cuts h=2 n=10 tree=false mode=Some(Detach) lines=124 writes=2988 ids=618 before_final=3591 id_ticks=14 total_ticks=6880 seeds=46 F_tilde=151 max_size=28 max_ground=179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137216 open=true
+cuts h=2 n=10 tree=false mode=Some(Sealed) lines=124 writes=2988 ids=618 before_final=3591 id_ticks=14 total_ticks=3696 seeds=46 F_tilde=46 max_size=12 max_ground=1024 open=true
+cuts h=2 n=10 tree=true mode=Some(Local) lines=525 writes=11948 ids=1949 before_final=13882 id_ticks=14 total_ticks=19114 seeds=166 F_tilde=308 max_size=28 max_ground=179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137216 open=true
+cuts h=2 n=10 tree=true mode=Some(Detach) lines=525 writes=11948 ids=1949 before_final=13882 id_ticks=14 total_ticks=19114 seeds=166 F_tilde=300 max_size=28 max_ground=179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137216 open=true
+cuts h=2 n=10 tree=true mode=Some(Sealed) lines=525 writes=11948 ids=1949 before_final=13882 id_ticks=14 total_ticks=14391 seeds=166 F_tilde=166 max_size=12 max_ground=1024 open=true
+exit 0

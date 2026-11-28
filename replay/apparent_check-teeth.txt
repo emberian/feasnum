@@ -1,0 +1,8 @@
+$ cargo run --release --manifest-path kernel/Cargo.toml --bin apparent_check -- --teeth
+commit b0e8cdb
+teeth search occurs-check: a shape cannot contain itself
+teeth search trace: a leaf outside Zero0, Step0, NotTheta is refused, not kept
+teeth search bytes: mandatory bytes plus least record lengths never exceed encode_stream on 22 witness proofs (n = 0..6)
+teeth search stream: verify_stream accepts a 12-byte closed refutation of T1[0]; encode_stream writes 23
+teeth passed
+exit 0

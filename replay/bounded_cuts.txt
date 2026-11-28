@@ -1,0 +1,4 @@
+$ python3 -B reviews/sazonov/bounded_cuts.py (Python 3.14.7)
+commit b0e8cdb
+closed bottom, 16505 DAG nodes, bounded detours {'ex': 1024, 'and': 1} sizes {'lambda': 1026, 'alpha': 2051, 'pi': 4101}
+exit 0
