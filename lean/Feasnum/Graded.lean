@@ -1037,25 +1037,46 @@ theorem restrict {X : (Nat → Prop) → Theory}
   | exE _ _ ih jh => exact bin ih jh fun _ ⟨p⟩ ⟨q⟩ => ⟨.exE p q⟩
   | carnap N _ _ ih jh => exact bin ih jh fun _ ⟨p⟩ ⟨q⟩ => ⟨.carnap N p q⟩
 
-/-- Every formula true in every stage under every admissible assignment:
-    for instance all guarded Peano laws of partial `+` and `·`. -/
-def StageTruths : Theory :=
-  fun {Γ} (a : Form Γ) => ∀ (M : Stage) (ρ : Env Γ), Good M ρ → Holds M ρ a
+/-- Everything true whenever the long series is all of ℕ, whatever the short
+    series is: total successor, addition, multiplication and exponentiation on
+    `N`, a total inclusion `ι : K → N`, every true first-order sentence about
+    `N`, and every guarded law of the partial operations on `K`. This is the
+    assumption Esenin-Volpin calls Trad for the long series. -/
+def TradTruths : Theory :=
+  fun {Γ} (a : Form Γ) => ∀ (M : Stage), M.cap .N = none → (∀ w, M.rng .N w = none) →
+    ∀ (ρ : Env Γ), Good M ρ → Holds M ρ a
 
-theorem stageTruths_valid (M : Stage) : ValidTheory StageTruths M := fun h ρ g => h M ρ g
+theorem tradTruths_valid : ValidTheory TradTruths (stageOf r hr G) :=
+  fun h ρ g => h _ rfl (fun _ => rfl) ρ g
 
 /-- **Feasibility from a resource bound.** Take the successor axiom at
     *every* grade, no axiom about the length of `K`, and as further axioms
-    every formula true in all stages. Any derivation that `K` reaches `n`
-    has at least `n - m` axiom leaves. -/
+    all of `TradTruths`. Any derivation that `K` reaches `n` has at least
+    `n - m` axiom leaves. -/
 theorem reach_needs_laws {m n : Nat}
-    (d : D (Plus (T1 m (fun _ => True)) StageTruths) ([] : List (Form [])) (reaches n)) :
+    (d : D (Plus (T1 m (fun _ => True)) TradTruths) ([] : List (Form [])) (reaches n)) :
     n ≤ m + d.laws := by
-  obtain ⟨G,l,p⟩ := restrict (X := fun _ => StageTruths) (fun _ _ _ _ _ h => h)
+  obtain ⟨G,l,p⟩ := restrict (X := fun _ => TradTruths) (fun _ _ _ _ _ h => h)
     (fun _ _ h => ⟨[],Nat.zero_le _,h⟩) d
   obtain ⟨d'⟩ := p G (fun _ h => h)
-  have := feasibility_lower_bound (X := StageTruths) (stageTruths_valid _) d'
+  have := feasibility_lower_bound (X := TradTruths) tradTruths_valid d'
   omega
+
+/-- Two things `TradTruths` contains: the inclusion of `K` in `N` is total,
+    and `N` has no last event. Neither shortens a proof that `K` reaches `n`. -/
+theorem trad_iota_total :
+    TradTruths (Γ := []) (.all (full .K) (.ex (full .N) (.eq (.var .here) (.iota (.var (.there .here)))))) := by
+  intro M hN _ ρ _ v _
+  refine ⟨v,⟨by show Fits (M.cap .N) v; rw [hN]; trivial,trivial⟩,v,rfl,?_⟩
+  show clip (M.cap .N) v = some v
+  rw [hN]; exact clip_of_fits trivial
+
+theorem trad_succ_total :
+    TradTruths (Γ := []) (.all (full .N) (.mem (full .N) (.succ (.var .here)))) := by
+  intro M hN _ ρ _ v _
+  refine ⟨v+1,?_,by show Fits (M.cap .N) (v+1); rw [hN]; trivial,trivial⟩
+  show clip (M.cap .N) (v+1) = some (v+1)
+  rw [hN]; exact clip_of_fits trivial
 
 /-- The same with unit-cost addition at every grade: at least `log₂(n/(m+1))`
     axiom leaves, and no more are needed (`doubling_chain`). -/
