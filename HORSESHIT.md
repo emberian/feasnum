@@ -121,3 +121,31 @@ together with our direct scan reading of 1961 pp. 202–212 and 1981 pp. 274–2
    `BotC` Ferrante–Rackoff and Solovay truth-value-graph derivations; the minimal-logic `¬¬`-translation, the rank-1
    `2^(2^20)` construction, and the `Q3e` diagonal proof are prose proofs by **GPT-6.2 Astra** in
    [`reviews/astra-parikh-1971.md`](reviews/astra-parikh-1971.md).
+
+---
+
+## 6. Wave-two claims that exceeded the artifacts
+
+Found by two read-only audits ([Devin](reviews/devin-wave2-audit.md), [Grok](reviews/grok-wave2-audit.md)) and
+corrected in place in wave three.
+
+1. **"`RangeAudit.lean` verifies the closed-term escape."** The lemma `groundEscape` was
+   `(∀ n ≤ 0, n = 0) ∧ 1 ≤ 1 ∧ 1 ≠ 0`. The file is deleted. The escape is now excluded by the instantiation rule of
+   `lean/Feasnum/Graded.lean`, whose second premise is a derivation that the term lies in the binder's range.
+2. **"Constructive diagram completeness."** `lpt_completeness` covered closed quantifier-free sequents. It is replaced
+   by `stage_complete` for the full language, which is still the textbook completeness of a diagram with domain
+   closure, one stage at a time; and `hasLast_*` shows nothing stronger against finite stages is available.
+3. **"Finite consistency of the `T_1` analogue"** had `¬F(θ)` among its axioms. Now no axiom says `K` is short;
+   `reaches_iff` and `reach_needs_laws` give the bound from the number of successor axioms a proof uses.
+4. **"Δ₀ cuts leave Sazonov's `2^1024` threshold intact"** (`reviews/grok-sazonov-1995.md` §7). False. Bounds
+   mentioning earlier eigenvariables bring the largest term to 1,026 leaves, and one cut with a closed bound to
+   `2^512`.
+5. **"Exact global minimum of shortest refutations", "`FNP1` byte minima".** The minima are for a six-rule
+   implication/universal calculus, by trusted code; the byte figures are minima of the canonical encoder only (a
+   12-byte refutation of `T_1[0]` is accepted by the verifier).
+6. **"Enumeration of the union of two arbitrary finite sets."** One fixed example, `{a1,a2} ∪ {b1,b2}`.
+7. **"`parikh_22a/b` mechanise repaired Theorem 2.2", "every normal natural deduction".** The Parikh theorems take
+   an elimination trace as hypothesis; the Sazonov theorem is for cut-free one-sided LK.
+8. **Section 4 item 3 above** named unrelativised Replacement and `(Ext)` as "the two genuinely unclosed
+   obligations". There is a third and earlier one: read literally, the 1961 system has identity-Replacement, which
+   Scott's theorem places inside Zermelo set theory. See [`ZF.md`](ZF.md), "Where the transfer breaks".
