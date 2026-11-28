@@ -1,22 +1,40 @@
 # Finite stages, FEAS and the Parikh bound in Lean
 
-From `lean/`, run `lake build` with the pinned Lean 4.36.0 toolchain. The four modules import only `Init`. The umbrella checks six counterexamples and prints the axioms of 47 theorems and proof objects. To replay the kernel checks for **all five modules** after building, run `lake env leanchecker --verbose Feasnum`.
+From `lean/`, run `lake build` with the pinned Lean 4.36.0 toolchain. The three modules (`Graded`, `Sazonov`,
+`Parikh`) import only `Init`. The umbrella `Feasnum.lean` checks nine negative controls and prints the axioms of 44
+theorems and proof objects. `lake env leanchecker Feasnum` replays the kernel checks.
 
-A full source build took 12.48 CPU seconds in the measured run. The final kernel replay took 4.20 CPU seconds. CPU time is user plus system time. The build directory occupied 12.3 MiB. Lake uses one elaboration worker per module.
+Measured on the build box at the commit that introduced `Graded.lean`: a clean `lake build` took 14.3 s wall and
+29.2 s CPU (user plus system, including Lake) with a peak of 0.8 GB; the build directory is 12 MB.
 
-## Review 7b · Finite-stage partial terms
+## The graded calculus
 
-The language has intrinsically sorted terms and scoped variable indices. `evalTerm` returns `none` on overflow and propagates undefined arguments. Strict equality requires a common *defined* value. The finite interpretation truncates successor, addition and multiplication on both carriers. Both exponential symbols land in N. [MsptSemantics.lean](lean/Feasnum/MsptSemantics.lean)
+The calculus, its stages and what the theorems mean are specified in [CALCULUS.md](CALCULUS.md) §§2–3. Terms are
+intrinsically sorted with scoped variable indices. `evalTerm` returns `none` when a value leaves its series and
+propagates undefined arguments. A stage gives each series a bound that may be absent (the series is all of ℕ) and
+each grade a bound that grows with the grade. [Graded.lean](lean/Feasnum/Graded.lean)
 
-| Lean result | Mathematical content |
+| Lean result | Statement |
 |---|---|
-| `lpt_sound`, `mspt_graded_sound` | Soundness by induction on guarded natural deduction. Universal elimination and existential introduction require a definedness proof and an arrow to the binder's range. Substitution respects evaluation under binders. The first theorem accepts any valid theory. The second discharges the four axiom families of the graded T₁ analogue under explicit horizon inequalities. |
-| `recorded_edge`, `derivation_wdc` | Each guarded rule contributes an arrow occurrence, including duplicates across modus ponens. A graded variable has its source weight, each successor adds one, and constants have no variable dependency. Composition adds the growth along a path. A cycle among the recorded graded dependencies has growth zero. |
-| `lpt_completeness`, `bounded_countermodel` | Exact completeness for **closed, quantifier-free instantiated sequents** with the computed signed atomic diagram of a specified stage. `Ground.solve` constructs an ND proof of a formula or its negation by recursion. For a finite list of stage tables, failure to prove the sequent by splitting over those tables yields a member satisfying every hypothesis and falsifying the conclusion. Unrestricted first-order completeness and Mannucci's general question remain open here. |
-| `t1_model`, `t1_analogue_consistent`, `t1_consistent_at_proof_weight` | The model has K-cap 64 and N-cap θ = 2¹⁰²⁴. Graded successor takes weight w to w+1, every K value has its exponential in N, and the image of K omits θ. A proof of bottom is impossible when the base plus its largest binder grade is at most 64, even if its ambient theory admits higher grades. |
-| `twice_successor` | A closed proof obtains definedness twice from graded successor closure by existential elimination and strict equality. It then introduces a witness equal to S(S(0)) at weight 2. |
+| `D` | Natural deduction. `allE` and `exI` take a derivation of `t ∈ b` as second premise. `carnap` proves `∀x^b A` from the cases `0..N` and a proof that `N+1` is outside the range of `b`. |
+| `sound` | A derivation from laws true in a stage has a true conclusion there. Every stage, finite or not. |
+| `stage_complete`, `bounded_countermodel` | For a stage with finite series: a closed sequent of the full first-order language is derivable from the stage's signed atomic diagram exactly when it is true in the stage. This is the textbook fact that a finite structure with names for its elements is axiomatised by its diagram and domain closure. The biconditional is proved classically. |
+| `hasLast_finite`, `hasLast_underivable` | "`K` has a last event" holds in every stage with finite `K` and is not derivable from the graded theory. Truth in all finite stages is strictly more than derivability. |
+| `t1_valid`, `add_valid` | The graded theory, and graded addition, hold in the stage built from a growth sequence `r` and a list `G` of grades: grade `w` is `0..r(#{g ∈ G : g < w})`. |
+| `feasibility_lower_bound`, `reach_needs_laws` | A derivation that `K` reaches `n` from the base `m`, successor axioms at the grades in `G` and any axioms true in the stage `0..m+|G|` exists only if `n ≤ m + |G|`. With the successor axiom at every grade and every sentence true whenever `N` is all of ℕ as axioms, such a derivation has at least `n − m` axiom leaves. Stripped of names: a theory whose only range-extending axioms are `|G|` unit steps has a model of size `m + |G|`. |
+| `arrived_iff` | With successor axioms at grades `0..k−1`: `n ∈ (K,w)` is derivable iff `n ≤ m + w` and `n ≤ m + k`. |
+| `short_consistent` | `¬(K reaches θ)` is consistent with the successor axioms at the grades in `G` when `m + |G| < θ`. |
+| `doubling_upper_bound`, `doubling_chain`, `reach_needs_laws_doubling` | With graded addition at unit cost the bound is `n ≤ (m+1)·2^{|G|}`, and `m·2^k` is derived from `k` adder axioms. |
+| `step_term` | The 1981 successor arrow as a derived rule: `t ∈ (K,w)` and the step axiom at `w` give `S t ∈ (K,w+1)`. |
 
-The first `#tooth` instantiates ∀x:K. E(x) with S(10) at cap 10 after removing the definedness premise. Its full-carrier arrow is admissible and its conclusion is false. The second plants weight-+1 total K-exponentiation using its graph. At base 4 and caps (10,16), the input 4 requires a K witness whose inclusion equals 16.
+Negative controls, each a proved countermodel: `Teeth.closed_term_escape` (the wave-one rule with premise `E(t)`:
+both premises true and the conclusion false at `t = S 0`, and the membership premise false); `Teeth.flat_step_fails`
+(a successor axiom whose witness stays at the same grade); `Teeth.expK_plus_one_fails` (graded exponentiation inside
+`K`); the pair `doubling_chain` / `arrived_iff` (adding unit-cost addition breaks the linear bound: `4 ∈ (K,2)` from
+base 1 with two adders, underivable with two successor axioms).
+
+`Graded.lean` replaces `MsptSemantics.lean` (instantiation certified by a syntactic arrow grammar; completeness only
+for quantifier-free sequents) and `RangeAudit.lean` (arithmetic lemmas about `≤` on ℕ under suggestive names).
 
 ## Q4a–Q4c · Sazonov
 
@@ -44,4 +62,4 @@ The first `#tooth` instantiates ∀x:K. E(x) with S(10) at cap 10 after removing
 
 The interval `#tooth` proves the printed union of bands omits zero for **every** i. The k=0 control chains three successor instances to contradict ¬F(3). The matrix-rank control constructs a tree using one successor leaf and fifteen instantiations, each on a quantifier-free matrix. It yields the jump to 128, exceeding the printed bound 120. `Jump.lemmaUse` generalizes a jump under closed universal hypotheses and reuses it under an assumption. The counters charge each use of that assumption. [Parikh.lean](lean/Feasnum/Parikh.lean)
 
-All object-theory axioms are syntax or constructors. [`RangeAudit.lean`](lean/Feasnum/RangeAudit.lean) additionally verifies closed-term `groundEscape`, `rangeExtensionFails`, `iterIff` ($b + k \le c$), `chainBound`, and `fixedExclusion` for sequential vs. parallel graded reuse ([`reviews/astra-wave2-critique.md`](reviews/astra-wave2-critique.md)). The printed Lean dependencies across all 47 audited items are subsets of `propext`, `Quot.sound` and `Classical.choice`. [Umbrella audit](lean/Feasnum.lean)
+All object-theory axioms are syntax or constructors. The printed Lean dependencies of the audited items are subsets of `propext`, `Quot.sound` and `Classical.choice`. [Umbrella audit](lean/Feasnum.lean)
