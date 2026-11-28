@@ -3,8 +3,8 @@
 **Citation.** Vladimir Yu. Sazonov, "On feasible numbers", in D. Leivant (ed.), *Logic and Computational Complexity*
 (LCC '94, Indianapolis), LNCS 960, Springer 1995, pp. 30–51. DOI 10.1007/3-540-60178-3_78. Extended version of the
 abstract in JSL 57 (1) (1992) p. 331 (Logic Colloquium '89).
-**Text.** `/Users/ember/paperbin/sazonov1995-on-feasible-numbers.pdf` (published, scan with OCR) and
-`/Users/ember/paperbin/sazonov1995-on-feasible-numbers-author-version.pdf` (author's PostScript from
+**Text.** `paperbin/sazonov1995-on-feasible-numbers.pdf` (published, scan with OCR) and
+`paperbin/sazonov1995-on-feasible-numbers-author-version.pdf` (author's PostScript from
 http://www.csc.liv.ac.uk/~sazonov/papers/lcc.ps, converted; clean text, ligatures "fi/ff" dropped by the extractor).
 Slides of a 2007 talk on the same material: `sazonov2007-on-feasible-numbers-slides.pdf`.
 **Read.** Full text of the author version; page numbers below are those of the published volume, located by matching

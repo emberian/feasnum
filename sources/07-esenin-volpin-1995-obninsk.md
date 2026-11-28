@@ -3,7 +3,7 @@
 **Citation.** А. С. Есенин-Вольпин, «Формулы или формулоиды?», XI Международная конференция «Логика, методология,
 философия науки», секция 1 «Логика и основания математики», Москва–Обнинск, 1995, т. 1, с. 29–32.
 **Text.** Transcription on Yu. Neretin's site, http://www.mat.univie.ac.at/~neretin/esenin/obninsk.html; copy in
-`/Users/ember/paperbin/esenin-volpin1995-formuly-ili-formuloidy-obninsk.txt`. The transcription has OCR slips
+`paperbin/esenin-volpin1995-formuly-ili-formuloidy-obninsk.txt`. The transcription has OCR slips
 ("фиштизации" for финитизации, "самсреферентнюс" for самореферентных) and garbled formulas in the one technical
 paragraph. The printed volume was not seen.
 **Read.** The full transcription (four printed pages).

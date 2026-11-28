@@ -30,7 +30,7 @@ Target verified: `93d0de674d2a11815b33f27f2f02915b474d3cdf`; initial working tre
 
 ## Bounded-cut repair: the precise size condition matters
 
-Primary text checked read-only: `/Users/ember/paperbin/sazonov1995-on-feasible-numbers-author-version.txt:1104–1113`. The motivating bound is a term “which will be never abbreviated in a proof”; the following proposal says only bounded quantifiers. The latter ordinary Δ₀ syntax does not express the former provenance/size requirement.
+Primary text checked read-only: `paperbin/sazonov1995-on-feasible-numbers-author-version.txt:1104–1113`. The motivating bound is a term “which will be never abbreviated in a proof”; the following proposal says only bounded quantifiers. The latter ordinary Δ₀ syntax does not express the former provenance/size requirement.
 
 **Necessary distinction:** forbid a cut eigenvariable from silently abbreviating an earlier witness in a later bound (including transitively through other witness variables), OR expand and charge that dependency. The usual condition `v ∉ FV(t)` for `∃v≤t` merely prevents self-reference and does not prevent the script's doubling chain.
 

@@ -1,7 +1,7 @@
 # Mannucci and Cherubin 2006, "Model Theory of Ultrafinitism I: Fuzzy Initial Segments of Arithmetic"
 
 **Citation.** Mirco A. Mannucci and Rose M. Cherubin, "Model Theory of Ultrafinitism I: Fuzzy Initial Segments of Arithmetic (Preliminary Draft)", arXiv:cs/0611100v1 [cs.LO], 21 November 2006. 30 pages. Not published in a journal as far as the text shows; it describes itself as "the revised version of an invited conference talk" (p. 1; the Tennenbaum Memorial, CUNY, 6 April 2006, p. 27). The announced sequels II–IV are cited as "in preparation" (refs [20]–[22]).
-**Text.** `/Users/ember/paperbin/mannucci-cherubin2006-model-theory-of-ultrafinitism-i-fuzzy-initial-segments.pdf` (+ `.txt`); https://arxiv.org/abs/cs/0611100. The text layer is from the TeX source, not OCR. It flattens sub- and superscripts (`2_1000` prints as `21000`, fractions come apart) and prints floor brackets as `x…y`. The PDF carries the date "November 26, 2024", an artifact of recompilation. Pages 11, 17, 21, 25 were rendered and read as images; formulas below are from the images.
+**Text.** `paperbin/mannucci-cherubin2006-model-theory-of-ultrafinitism-i-fuzzy-initial-segments.pdf` (+ `.txt`); https://arxiv.org/abs/cs/0611100. The text layer is from the TeX source, not OCR. It flattens sub- and superscripts (`2_1000` prints as `21000`, fractions come apart) and prints floor brackets as `x…y`. The PDF carries the date "November 26, 2024", an artifact of recompilation. Pages 11, 17, 21, 25 were rendered and read as images; formulas below are from the images.
 **Read.** Full text, pp. 1–30, including footnotes and the reference list. Page numbers below are the PDF's own (printed at the foot of each page).
 
 ## What it says

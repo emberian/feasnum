@@ -1,7 +1,7 @@
 # Zeilberger 2001, "'Real' Analysis is a Degenerate Case of Discrete Analysis"
 
 **Citation.** Doron Zeilberger, "'Real' Analysis is a Degenerate Case of Discrete Analysis". Transcript of a plenary talk at the International Conference on Difference Equations and Applications (ICDEA 2001), Augsburg, Aug. 1, 2001; the copy read is the author's file dated Nov. 27, 2001. The publication in the conference proceedings was not looked up.
-**Text.** `/Users/ember/paperbin/zeilberger2001-real-analysis-is-a-degenerate-case-of-discrete-analysis.pdf` (+ `.txt`), from `https://sites.math.rutgers.edu/~zeilberg/mamarim/mamarimPDF/real.pdf`. Born-digital; displayed formulas are broken across lines in the `.txt` but legible. Page numbers below are those of this 8-page file.
+**Text.** `paperbin/zeilberger2001-real-analysis-is-a-degenerate-case-of-discrete-analysis.pdf` (+ `.txt`), from `https://sites.math.rutgers.edu/~zeilberg/mamarim/mamarimPDF/real.pdf`. Born-digital; displayed formulas are broken across lines in the `.txt` but legible. Page numbers below are those of this 8-page file.
 **Read.** Full text. None of his "Opinions" were read.
 
 ## What it says

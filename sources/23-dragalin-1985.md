@@ -1,7 +1,7 @@
 # Dragalin 1985, "Correctness of inconsistent theories with notions of feasibility"
 
 **Citation.** A. G. Dragalin, "Correctness of inconsistent theories with notions of feasibility", in A. Skowron (ed.), *Computation Theory: Fifth Symposium, Zaborów, Poland, December 3-8, 1984, Proceedings*, Lecture Notes in Computer Science 208, Springer, 1985, pp. 58-79. DOI 10.1007/3-540-16066-3_7. zbMATH Zbl 0604.03019.
-**Text.** PARTIAL. `/Users/ember/paperbin/dragalin1985-correctness-of-inconsistent-theories-with-notions-of-feasibility-preview-pp58-59.pdf` (+ `.txt`): the publisher's two-page preview (`https://page-one.springer.com/pdf/preview/10.1007/3-540-16066-3_7`), pp. 58-59 of 58-79. Typescript with handwritten-style script letters; the text layer loses every formula, so both pages were read from page images. The full chapter is paywalled; no sci-hub mirror had it; the two whole-volume files on Library Genesis (md5 `ca68e9c6a5dd7545a00bdcf2146bf860` djvu, `40914a8f9001a686cbdc4f6840b5147b` pdf) could not be downloaded on 2026-11-27 (the download hosts answered HTTP 504 to every attempt).
+**Text.** PARTIAL. `paperbin/dragalin1985-correctness-of-inconsistent-theories-with-notions-of-feasibility-preview-pp58-59.pdf` (+ `.txt`): the publisher's two-page preview (`https://page-one.springer.com/pdf/preview/10.1007/3-540-16066-3_7`), pp. 58-59 of 58-79. Typescript with handwritten-style script letters; the text layer loses every formula, so both pages were read from page images. The full chapter is paywalled; no sci-hub mirror had it; the two whole-volume files on Library Genesis (md5 `ca68e9c6a5dd7545a00bdcf2146bf860` djvu, `40914a8f9001a686cbdc4f6840b5147b` pdf) could not be downloaded on 2026-11-27 (the download hosts answered HTTP 504 to every attempt).
 **Read.** Pp. 58-59 in full: introduction, the base theory, the theory T_m Q with its axioms, the functions I and M. Pp. 60-79 NOT read: the definition of the deduction format, the main theorem, its proof, remark 5.5, applications, bibliography. The theorem below is quoted from the unsigned zbMATH review, a secondary source that states it for an example instance; it is labelled wherever used.
 
 ## What it says
@@ -75,7 +75,7 @@ a tower of fours of height 39·v(π), where v(π) counts every formula occurrenc
 
 ### Comparison with Parikh 1971
 
-(Parikh read from `/Users/ember/paperbin/parikh1971-existence-and-feasibility-in-arithmetic.txt`, OCR; the statements agree with `10-parikh-1971.md`.)
+(Parikh read from `paperbin/parikh1971-existence-and-feasibility-in-arithmetic.txt`, OCR; the statements agree with `10-parikh-1971.md`.)
 
 | | Parikh 1971, Thm 2.2a / 2.2b | Dragalin 1985 (theorem per zbMATH review) |
 |---|---|---|

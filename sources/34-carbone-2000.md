@@ -1,7 +1,7 @@
 # Carbone 2000, "Cycling in proofs and feasibility"
 
 **Citation.** A. Carbone, "Cycling in proofs and feasibility", Transactions of the American Mathematical Society 352 (2000), no. 5, 2049-2075. PII S 0002-9947(99)02300-4, DOI 10.1090/S0002-9947-99-02300-4. Electronically published 8 September 1999; received 13 June 1997, revised 21 January 1998.
-**Text.** `/Users/ember/paperbin/carbone2000-cycling-in-proofs-and-feasibility.pdf` (+ `.txt`). Born-digital AMS pdf; the text layer is exact for prose. Two-dimensional proof figures and stacked exponents are flattened in the `.txt` (for example `F ((ss0)2^2^2)` appears with exponents on separate lines); the logical-flow-graph pictures are absent from the text layer. Free at https://www.ams.org/journals/tran/2000-352-05/S0002-9947-99-02300-4/.
+**Text.** `paperbin/carbone2000-cycling-in-proofs-and-feasibility.pdf` (+ `.txt`). Born-digital AMS pdf; the text layer is exact for prose. Two-dimensional proof figures and stacked exponents are flattened in the `.txt` (for example `F ((ss0)2^2^2)` appears with exponents on separate lines); the logical-flow-graph pictures are absent from the text layer. Free at https://www.ams.org/journals/tran/2000-352-05/S0002-9947-99-02300-4/.
 **Read.** Full text of the `.txt`, all sections 1-6 and the references. I did not render the figures; where a proof figure matters I reconstructed it from the flattened text and say so.
 
 ## What it says

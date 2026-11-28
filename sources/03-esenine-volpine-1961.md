@@ -4,7 +4,7 @@
 *Infinitistic Methods. Proceedings of the Symposium on Foundations of Mathematics, Warsaw, 2–9 September 1959*,
 Pergamon Press, Oxford / Państwowe Wydawnictwo Naukowe, Warszawa, 1961, pp. 201–223. MR0147389 (Heyting),
 Zbl 0134.00901 (Kreisel), JSL 32 (1967) 517 (Kreisel and Ehrenfeucht).
-**Text.** `/Users/ember/paperbin/esenine-volpine1961-le-programme-ultra-intuitionniste-des-fondements-des-mathematiques.pdf`,
+**Text.** `paperbin/esenine-volpine1961-le-programme-ultra-intuitionniste-des-fondements-des-mathematiques.pdf`,
 a scan from Yu. Neretin's collection (http://www.mat.univie.ac.at/~neretin/esenin/varshava-ev.pdf). The PDF's own text
 layer is French read by a Cyrillic OCR and is useless; the `.txt` beside it is a fresh tesseract `fra` pass, good for
 prose, unreliable for formulas and indices (10¹² comes out as "102", "10*°", "10%"). Formulas below were restored from

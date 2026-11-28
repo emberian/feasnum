@@ -1,7 +1,7 @@
 # Dummett 1975, "Wang's paradox"
 
 **Citation.** Michael Dummett, "Wang's paradox", *Synthese* 30 (1975) 301-324. D. Reidel. DOI 10.1007/BF00485048 (the DOI is not printed in the scan; it is given here from memory and was not resolved). Reprinted in Dummett, *Truth and Other Enigmas* (Duckworth 1978) 248-268 (reprint pages as given by Wright 1982, bibliography item [3]; the reprint was not consulted).
-**Text.** `/Users/ember/paperbin/dummett1975-wangs-paradox.pdf` (+ `.txt`). The text layer is OCR of a scan. Prose is reliable; superscripts are not: `101°~°` on p. 302 is 10^(10^10) (confirmed against the page image of p. 303, which prints 10^{10^{10}} twice), `25 × 10s` on p. 313 and `25 x 108` on p. 317 are 25 × 10^8, `10 -5` on p. 317 is 10^-5, `(lo)` on p. 306 is `(b)`, `$4` on p. 311 is S4.
+**Text.** `paperbin/dummett1975-wangs-paradox.pdf` (+ `.txt`). The text layer is OCR of a scan. Prose is reliable; superscripts are not: `101°~°` on p. 302 is 10^(10^10) (confirmed against the page image of p. 303, which prints 10^{10^{10}} twice), `25 × 10s` on p. 313 and `25 x 108` on p. 317 are 25 × 10^8, `10 -5` on p. 317 is 10^-5, `(lo)` on p. 306 is `(b)`, `$4` on p. 311 is S4.
 **Read.** Full text, pp. 301-324, including the single note. The paper has no bibliography and no numbered references.
 
 ## What it says

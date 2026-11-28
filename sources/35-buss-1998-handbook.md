@@ -1,7 +1,7 @@
 # Buss 1998, "An Introduction to Proof Theory"
 
 **Citation.** Samuel R. Buss, "An Introduction to Proof Theory", Chapter I of *Handbook of Proof Theory*, ed. S. R. Buss, Elsevier (North-Holland), 1998, pp. 1-78. (Volume data beyond "Handbook of Proof Theory, edited by S. R. Buss" are from memory, not from the file.)
-**Text.** `/Users/ember/paperbin/buss1998-introduction-to-proof-theory-handbook-ch1.pdf` (+ `.txt`). Born-digital author's copy, 78 pages; printed page = pdf page. The text layer is exact for prose; stacked sub/superscripts are flattened (the tower `2^{||P||}_{2d+2}` appears as `22d+2` with `||P||` on the next line), so every bound quoted below was read from a page render (pp. 16, 37, 41, 42, 44).
+**Text.** `paperbin/buss1998-introduction-to-proof-theory-handbook-ch1.pdf` (+ `.txt`). Born-digital author's copy, 78 pages; printed page = pdf page. The text layer is exact for prose; stacked sub/superscripts are flattened (the tower `2^{||P||}_{2d+2}` appears as `22d+2` with `||P||` on the next line), so every bound quoted below was read from a page render (pp. 16, 37, 41, 42, 44).
 **Read.** §1.2 complete (pp. 10-18: propositional sequent calculus PK, lengths of proofs, cut elimination, free-cut elimination, Tait calculus); §2.3.2-2.3.7 (pp. 32-33: LK, LK_S, LK_e); §2.4.1-2.4.7 complete (pp. 36-47: cut elimination with bounds, free-cut elimination, induction rules); §2.5.4 (p. 55: no recursive bound for Herbrand's theorem); §1.1.6 remarks (pp. 9-10). Not read: §1.1 proofs, §1.3 (resolution), §2.1-2.2, §2.4.8, §2.5.1-2.5.3, §2.5.5-2.6, §3. The whole text layer was searched for "Statman", "Orevkov", "lower bound", "nonelementary", "optimal", "speed-up".
 
 ## What it says

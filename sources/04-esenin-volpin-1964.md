@@ -1,7 +1,7 @@
 # Есенин-Вольпин 1964, «Современное состояние обоснования теории множеств»
 
 **Citation.** А. С. Есенин-Вольпин (Москва), «Современное состояние обоснования теории множеств», Труды 4-го Всесоюзного математического съезда (Ленинград, 1961), т. II, Л.: Наука, 1964, с. 64–71 (Секция математической логики и оснований математики). No DOI. The title as printed has no word «проблемы». The paper begins in the middle of p. 64 and ends, with its bibliography and footnote, on p. 71; p. 72 is not part of it.
-**Text.** `/Users/ember/paperbin/esenin-volpin1964-sovremennoe-sostoyanie-obosnovaniya-teorii-mnozhestv-sezd.pdf` (+ `.txt`). 8 pdf pages = printed pp. 64–71. The `.txt` is tesseract OCR: prose mostly right with letter confusions (п/н, и/п), formulas and Fraktur system names wrong, and on p. 71 the first letters of every line are cut by the binding. No public URL recorded.
+**Text.** `paperbin/esenin-volpin1964-sovremennoe-sostoyanie-obosnovaniya-teorii-mnozhestv-sezd.pdf` (+ `.txt`). 8 pdf pages = printed pp. 64–71. The `.txt` is tesseract OCR: prose mostly right with letter confusions (п/н, и/п), formulas and Fraktur system names wrong, and on p. 71 the first letters of every line are cut by the binding. No public URL recorded.
 **Read.** Full text, all 8 pages, from the `.txt`; pp. 70 and 71 (the only pages about the author's own programme) re-read from page renders (110 dpi), and the quotations below are transcribed from those renders.
 
 ## What it says

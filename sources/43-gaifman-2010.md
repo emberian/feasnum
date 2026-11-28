@@ -1,7 +1,7 @@
 # Gaifman 2010, "Vagueness, tolerance and contextual logic"
 
 **Citation.** Haim Gaifman, "Vagueness, tolerance and contextual logic", *Synthese* 174 (2010) 5–46. DOI 10.1007/s11229-009-9683-9. Received 13 April 2009, published online 9 February 2010. Footnote 1 (p. 5–6): the work dates from 1996–2002 and was on the author's website from 2002; abstract in *Bull. Symbolic Logic* 7(3) (2001) 241.
-**Text.** `/Users/ember/paperbin/gaifman2010-vagueness-tolerance-and-contextual-logic.pdf` (+ `.txt`). The text layer is the publisher's, not OCR. It is reliable for prose. It drops primes (`C′` prints as `C`), the turnstiles `⊢`/`⊨`, `Γ`, the box operator of Part II, and the labels (i′), (i″), (i‴), (1′). Pages 21, 25, 28, 29, 31 were rendered and read as images to fix those; the formulas below are from the images.
+**Text.** `paperbin/gaifman2010-vagueness-tolerance-and-contextual-logic.pdf` (+ `.txt`). The text layer is the publisher's, not OCR. It is reliable for prose. It drops primes (`C′` prints as `C`), the turnstiles `⊢`/`⊨`, `Γ`, the box operator of Part II, and the labels (i′), (i″), (i‴), (1′). Pages 21, 25, 28, 29, 31 were rendered and read as images to fix those; the formulas below are from the images.
 **Read.** Full text, pp. 5–46, including footnotes and references. Part II (§4, modal treatment of borderline cases, pp. 33–45) was read but is summarised in one paragraph, since it has no bearing on proof length.
 
 ## What it says
