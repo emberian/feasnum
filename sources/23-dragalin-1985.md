@@ -75,7 +75,7 @@ a tower of fours of height 39·v(π), where v(π) counts every formula occurrenc
 
 ### Comparison with Parikh 1971
 
-(Parikh read from `/Users/ember/paperbin/parikh1971-existence-and-feasibility-in-arithmetic.txt`, OCR; constants to be confirmed in the Parikh note.)
+(Parikh read from `/Users/ember/paperbin/parikh1971-existence-and-feasibility-in-arithmetic.txt`, OCR; the statements agree with `10-parikh-1971.md`.)
 
 | | Parikh 1971, Thm 2.2a / 2.2b | Dragalin 1985 (theorem per zbMATH review) |
 |---|---|---|
