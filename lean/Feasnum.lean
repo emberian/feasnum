@@ -1,22 +1,36 @@
-import Feasnum.MsptSemantics
+import Feasnum.Graded
 import Feasnum.Sazonov
 import Feasnum.Parikh
-import Feasnum.RangeAudit
 
 /-- A negative control is a positive kernel proof of the stated failure. -/
 local macro "#tooth " witness:term " against " claim:term : command =>
   `(example : $claim := $witness)
 
 namespace Feasnum
-open Mspt in
-#tooth Teeth.unguarded_allE_fails against
-  Nonempty (Teeth.Unguarded 0 [] (.defined Teeth.overflow)) ∧
-    ¬ Holds ⟨10,16⟩ 0 emptyEnv (.defined Teeth.overflow)
+open Graded in
+#tooth Teeth.closed_term_escape against
+  Holds Teeth.tiny emptyEnv (.all (K 0) (.eq (.var .here) (.num 0))) ∧
+    Holds Teeth.tiny emptyEnv (.mem (full .K) (.succ (.num 0))) ∧
+    ¬ Holds Teeth.tiny emptyEnv (.eq (.succ (.num (s := .K) 0)) (.num 0)) ∧
+    ¬ Holds Teeth.tiny emptyEnv (.mem (K 0) (.succ (.num 0)))
 
-open Mspt in
-#tooth ⟨⟨Teeth.plantedExp⟩,Teeth.expK_plus_one_fails⟩ against
-  Nonempty (D (fun a => a = Teeth.expKStep 0) 4 ([] : List (Form [])) (Teeth.expKStep 0)) ∧
-    ¬ Holds ⟨10,16⟩ 4 emptyEnv (Teeth.expKStep 0)
+open Graded in
+#tooth Teeth.flat_step_fails against ¬ Holds Teeth.tiny emptyEnv (Teeth.flatStep 1)
+
+open Graded in
+#tooth Teeth.expK_plus_one_fails against ¬ Holds Teeth.small emptyEnv (Teeth.expKStep 0)
+
+open Graded in
+#tooth (fun M fin => ⟨hasLast_finite M fin,hasLast_underivable⟩) against
+  ∀ (M : Stage), (M.cap .K).isSome →
+    Holds M emptyEnv hasLast ∧ ¬ Nonempty (D (T1 0 (fun _ => True)) [] hasLast)
+
+open Graded in
+#tooth ⟨doubling_chain 1 2 2 (Nat.le_refl 2),
+    fun h => absurd ((arrived_iff 1 2 2 4).mp h).1 (by decide)⟩ against
+  Nonempty (D (Plus (T1 1 (· < 2)) (AddStep (· < 2))) ([] : List (Form []))
+      (.mem (K 2) (.num (1 * 2^2)))) ∧
+    ¬ Nonempty (D (T1 1 (· < 2)) ([] : List (Form [])) (.mem (K 2) (.num 4)))
 
 open Sazonov in
 #tooth Teeth.cut_breaks_bound against maxLeafSize Teeth.cutFive < 2^5
@@ -33,20 +47,21 @@ open Parikh in
 #tooth Teeth.rank_zero_witness against
   ∃ d : Teeth.Jump [] 0 128 1 15, Teeth.matrixQuantifiers d = 0 ∧ 1 * (15*(15+1)/2) < 128
 
-#print axioms Mspt.lpt_sound
-#print axioms Mspt.mspt_graded_sound
-#print axioms Mspt.derivation_wdc
-#print axioms Mspt.recorded_edge
-#print axioms Mspt.wdc
-#print axioms Mspt.Ground.solve
-#print axioms Mspt.lpt_completeness
-#print axioms Mspt.bounded_countermodel
-#print axioms Mspt.t1_model
-#print axioms Mspt.t1_analogue_consistent
-#print axioms Mspt.t1_consistent_at_proof_weight
-#print axioms Mspt.twice_successor
-#print axioms Mspt.Teeth.unguarded_allE_fails
-#print axioms Mspt.Teeth.expK_plus_one_fails
+#print axioms Graded.sound
+#print axioms Graded.stage_complete
+#print axioms Graded.bounded_countermodel
+#print axioms Graded.feasibility_lower_bound
+#print axioms Graded.short_consistent
+#print axioms Graded.arrived_iff
+#print axioms Graded.reach_needs_laws
+#print axioms Graded.doubling_upper_bound
+#print axioms Graded.doubling_chain
+#print axioms Graded.reach_needs_laws_doubling
+#print axioms Graded.hasLast_finite
+#print axioms Graded.hasLast_underivable
+#print axioms Graded.Teeth.closed_term_escape
+#print axioms Graded.Teeth.flat_step_fails
+#print axioms Graded.Teeth.expK_plus_one_fails
 #print axioms Sazonov.feas0_nat_sound
 #print axioms Sazonov.base_sound
 #print axioms Sazonov.main_cutoff
@@ -75,9 +90,4 @@ open Parikh in
 #print axioms Parikh.Teeth.zero_charge_refutation
 #print axioms Parikh.Teeth.jump_sound
 #print axioms Parikh.Teeth.rank_zero_witness
-#print axioms RangeAudit.groundEscape
-#print axioms RangeAudit.rangeExtensionFails
-#print axioms RangeAudit.iterIff
-#print axioms RangeAudit.chainBound
-#print axioms RangeAudit.fixedExclusion
 end Feasnum
