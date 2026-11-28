@@ -1,6 +1,6 @@
 //! A two-sorted proof calculus with finite Carnap presentations.
 //! The unit of proof length is a formula occurrence in the expanded proof tree.
-use std::collections::{BTreeSet as Set, VecDeque};
+use std::collections::{BTreeMap, BTreeSet as Set, VecDeque};
 use std::fmt::Debug;
 
 pub type Check<T> = Result<T, String>;
@@ -295,6 +295,9 @@ struct Model<'a> {
     caps: Vec<usize>,
     j: usize,
     rho: usize,
+    // Candidate terms from checked existential introductions, keyed by the
+    // exact annotated existential. A candidate must still satisfy its matrix.
+    witnesses: BTreeMap<&'a Expr, Vec<&'a Expr>>,
 }
 impl Model<'_> {
     fn words(&self, r: usize) -> Check<Vec<Value>> {
@@ -500,6 +503,16 @@ impl Model<'_> {
                         } else {
                             Ok(false)
                         };
+                    }
+                }
+                if !universal {
+                    for t in self.witnesses.get(e).into_iter().flatten() {
+                        if t.free().iter().all(|&s| env[s].is_some()) {
+                            let value = self.term(t, env)?;
+                            if self.admits(s, &value) && bind(env, s, value, |env| f(0, env))? {
+                                return Ok(true);
+                            }
+                        }
                     }
                 }
                 for x in self.range(s)? {
@@ -709,10 +722,13 @@ pub enum Rule {
     PairCases,
     EqualitySubst(Slot, Expr),
     SingleElim,
+    SingleMember,
+    UnionMember,
     Logic,
     Mp,
     Conjoin,
     Generalize,
+    ExistsLeft,
     Instantiate(Expr),
     AllElim(Expr),
     Witness(Expr),
@@ -783,6 +799,18 @@ fn pair_cases(a: &Expr) -> Check<Expr> {
 }
 fn pair_law(a: Expr) -> Check<Proof> {
     Ok(leaf(Rule::PairCases, pair_cases(&a)?))
+}
+
+fn ordered_projection(relation: Head, a: &Expr, b: &Expr, c: &Expr, d: &Expr) -> Check<Proof> {
+    let antecedent = bin(relation, &ordered(a, b), &ordered(c, d));
+    let mut laws = vec![pair_law(antecedent.clone())?];
+    for left in [single(a), pair(a, b)] {
+        for right in [single(c), pair(c, d)] {
+            laws.push(pair_law(bin(Eq, &left, &right))?);
+        }
+    }
+    let coordinates = bin(And, &bin(Eq, a, c), &bin(Eq, b, d));
+    Ok(line(Rule::Logic, bin(Imp, &antecedent, &coordinates), laws))
 }
 
 // Single-succedent positive sequent rules, with atomic equality closure.
@@ -973,6 +1001,19 @@ fn inspect<'a>(
             shape(singleton.0 == Single)?;
             id(result, &bin(Eq, x, &singleton.1[0]))?;
         }
+        (Rule::UnionMember | Rule::SingleMember, []) => {
+            let (forward, _) = split(f, And)?;
+            let (member, _) = split(forward, Imp)?;
+            let (z, set) = split(member, In)?;
+            let rhs = if matches!(p.rule, Rule::UnionMember) {
+                let (left, right) = split(set, Union)?;
+                bin(Or, &bin(In, z, left), &bin(In, z, right))
+            } else {
+                shape(set.0 == Single)?;
+                bin(Eq, z, &set.1[0])
+            };
+            id(f, &iff(member, &rhs))?;
+        }
         (Rule::PairCases, []) => {
             let (a, _) = split(f, Imp)?;
             id(f, &pair_cases(a)?)?;
@@ -990,6 +1031,16 @@ fn inspect<'a>(
         (Rule::Generalize, [a]) => {
             let (_, body) = quant(f, true)?;
             id(body, a)?;
+        }
+        // From A(i) -> C with arbitrary i, infer (exists i A(i)) -> C.
+        (Rule::ExistsLeft, [a]) => {
+            let (ex, conclusion) = split(f, Imp)?;
+            let (s, body) = quant(ex, false)?;
+            require(
+                !conclusion.free().contains(&s),
+                "existential eigenvariable in conclusion",
+            )?;
+            id(a, &bin(Imp, body, conclusion))?;
         }
         (Rule::Instantiate(t) | Rule::Witness(t), []) => {
             let (a, b) = split(f, Imp)?;
@@ -1445,7 +1496,31 @@ fn check_mode(c: &Config, p: &Proof, ed: bool) -> Check<Report> {
         }
     }
     require(j <= c.arrived, "numeric cut exceeds arrived segment")?;
-    let model = Model { c, caps, j, rho };
+    let mut witnesses = BTreeMap::<&Expr, Vec<&Expr>>::new();
+    for row in &rows {
+        if let Rule::Witness(t) = &row.p.rule {
+            let existential = &row.p.f.1[1];
+            let (s, _) = quant(existential, false)?;
+            // Constructor-only hints cannot invoke truth recursively while
+            // computing the proposed value. Numeric ranges are cheap to scan.
+            if c.slot(s)?.sort == D {
+                let mut constructor = true;
+                t.visit(&mut |e| {
+                    constructor &= matches!(e.0, Var(_) | Num(_) | Seed(_) | Single | Union | Succ)
+                });
+                if constructor {
+                    witnesses.entry(existential).or_default().push(t);
+                }
+            }
+        }
+    }
+    let model = Model {
+        c,
+        caps,
+        j,
+        rho,
+        witnesses,
+    };
     let mut env = vec![None; c.slots.len()];
     let inductive_arrows: Vec<_> = rows
         .iter()
@@ -1599,15 +1674,7 @@ fn projections() -> Check<(Config, Proof)> {
             leaf(Rule::SingleElim, bin(Imp, &other, &bin(Eq, &a, &b))),
         ],
     );
-    let antecedent = bin(Co, &ordered(&a, &b), &ordered(&c1, &d));
-    let mut laws = vec![pair_law(antecedent.clone())?];
-    for left in [single(&a), pair(&a, &b)] {
-        for right in [single(&c1), pair(&c1, &d)] {
-            laws.push(pair_law(bin(Eq, &left, &right))?);
-        }
-    }
-    let equality = bin(And, &bin(Eq, &a, &c1), &bin(Eq, &b, &d));
-    let proj = line(Rule::Logic, bin(Imp, &antecedent, &equality), laws);
+    let proj = ordered_projection(Co, &a, &b, &c1, &d)?;
     let mut proof = conjunct(
         general(general(cancel, 1), 0),
         general(general(general(general(proj, 3), 2), 1), 0),
@@ -1682,6 +1749,271 @@ fn lists(n: usize) -> Check<(Config, Proof)> {
         result = general(result, i);
     }
     Ok((c, result))
+}
+
+// Membership in a displayed binary union or singleton, with both directions.
+fn membership_law(z: &Expr, set: &Expr) -> Check<Proof> {
+    let (rule, rhs) = match (set.0, set.1.as_slice()) {
+        (Union, [a, b]) => (Rule::UnionMember, bin(Or, &bin(In, z, a), &bin(In, z, b))),
+        (Single, [a]) => (Rule::SingleMember, bin(Eq, z, a)),
+        _ => return Err("expected a displayed singleton or union".into()),
+    };
+    Ok(leaf(rule, iff(&bin(In, z, set), &rhs)))
+}
+
+// Follow union introductions from a displayed singleton leaf to the root.
+fn member_at(x: &Expr, set: &Expr) -> Check<Proof> {
+    fn path(x: &Expr, set: &Expr) -> Check<Option<Proof>> {
+        match (set.0, set.1.as_slice()) {
+            (Single, [a]) if a == x => Ok(Some(leaf(Rule::UnitMember, bin(In, x, set)))),
+            (Union, children) => {
+                for child in children {
+                    if let Some(p) = path(x, child)? {
+                        return Ok(Some(line(
+                            Rule::Logic,
+                            bin(In, x, set),
+                            vec![p, membership_law(x, set)?],
+                        )));
+                    }
+                }
+                Ok(None)
+            }
+            _ => Ok(None),
+        }
+    }
+    path(x, set)?.ok_or("element has no displayed singleton".into())
+}
+
+// Lift the supplied implications z=t -> C, one per singleton in leaf order,
+// to z in set -> C. Every disjunction elimination is a propositional line.
+fn member_cases(
+    z: &Expr,
+    set: &Expr,
+    claim: &Expr,
+    cases: &mut impl Iterator<Item = Proof>,
+) -> Check<Proof> {
+    let law = membership_law(z, set)?;
+    let mut premises = vec![law];
+    if set.0 == Single {
+        let case = cases.next().ok_or("missing singleton case")?;
+        shape(case.f == bin(Imp, &bin(Eq, z, &set.1[0]), claim))?;
+        premises.push(case);
+    } else {
+        for child in &set.1 {
+            premises.push(member_cases(z, child, claim, cases)?);
+        }
+    }
+    Ok(line(
+        Rule::Logic,
+        bin(Imp, &bin(In, z, set), claim),
+        premises,
+    ))
+}
+
+// From B(t) obtain z=t -> B(z), by the existing equality schema.
+fn transfer(z: Slot, t: &Expr, body: &Expr, instance: Proof) -> Check<Proof> {
+    let at_t = body.subst(z, t)?;
+    shape(instance.f == at_t)?;
+    let rewrite = leaf(
+        Rule::EqualitySubst(z, body.clone()),
+        bin(Imp, &bin(Eq, t, &v(z)), &bin(Imp, &at_t, body)),
+    );
+    Ok(line(
+        Rule::Logic,
+        bin(Imp, &bin(Eq, &v(z), t), body),
+        vec![instance, rewrite],
+    ))
+}
+
+// Ground equalities unfold numeral names. Cancellation and exclusion of
+// zero are the small Peano axioms. No numeral disequality is a ground leaf.
+fn distinct_numerals(r: usize, s: usize) -> Check<Proof> {
+    let (high, low) = (r.max(s), r.min(s));
+    require(
+        high > low && low >= 1,
+        "distinct positive numeral indices required",
+    )?;
+    let high_step = un(Succ, &num(high - 1));
+    let mut premises = vec![leaf(Rule::Ground, bin(Eq, &num(high), &high_step))];
+    let peano = if low == 1 {
+        negate(&bin(Eq, &high_step, &num(1)))
+    } else {
+        let low_step = un(Succ, &num(low - 1));
+        premises.push(leaf(Rule::Ground, bin(Eq, &num(low), &low_step)));
+        premises.push(distinct_numerals(high - 1, low - 1)?);
+        bin(
+            Imp,
+            &bin(Eq, &high_step, &low_step),
+            &bin(Eq, &num(high - 1), &num(low - 1)),
+        )
+    };
+    premises.push(leaf(Rule::SmallPeano, peano));
+    Ok(line(
+        Rule::Logic,
+        negate(&bin(Eq, &num(high), &num(low))),
+        premises,
+    ))
+}
+
+const Z: Slot = 4;
+const I: Slot = 5;
+const V: Slot = 6;
+const W: Slot = 7;
+const G: Slot = 8;
+
+fn index_matrix(index: &Expr, z: &Expr, segment: &Expr, g: &Expr) -> Expr {
+    bin(
+        And,
+        &bin(In, index, segment),
+        &bin(In, &ordered(index, z), g),
+    )
+}
+fn value_matrix(index: &Expr, g: &Expr) -> Expr {
+    let unique = bin(
+        Imp,
+        &bin(In, &ordered(index, &v(W)), g),
+        &bin(Eq, &v(W), &v(V)),
+    );
+    bin(
+        And,
+        &bin(In, &ordered(index, &v(V)), g),
+        &un(All(W), &unique),
+    )
+}
+fn listing_matrix(union: &Expr, segment: &Expr, g: &Expr) -> Expr {
+    let indices = un(Ex(I), &index_matrix(&v(I), &v(Z), segment, g));
+    let total = bin(
+        Imp,
+        &bin(In, &v(I), segment),
+        &un(Ex(V), &value_matrix(&v(I), g)),
+    );
+    bin(
+        And,
+        &un(All(Z), &iff(&bin(In, &v(Z), union), &indices)),
+        &un(All(I), &total),
+    )
+}
+
+fn graph_range(entries: &[Expr], union: &Expr, segment: &Expr, g: &Expr) -> Check<Proof> {
+    let z = v(Z);
+    let member = bin(In, &z, union);
+    let matrix = index_matrix(&v(I), &z, segment, g);
+    let existential = un(Ex(I), &matrix);
+    let mut forward_cases = vec![];
+    let mut reverse_cases = vec![];
+    for (position, t) in entries.iter().enumerate() {
+        let index = num(position + 1);
+        let code = ordered(&index, t);
+        let at_t = exists_from(
+            conjunct(member_at(&index, segment)?, member_at(&code, g)?),
+            I,
+            &index,
+            &matrix.subst(Z, t)?,
+        )?;
+        forward_cases.push(transfer(Z, t, &existential, at_t)?);
+
+        let projection = ordered_projection(Eq, &v(I), &z, &index, t)?;
+        let equal_codes = projection.f.1[0].clone();
+        let substitution = transfer(Z, t, &member, member_at(t, union)?)?;
+        reverse_cases.push(line(
+            Rule::Logic,
+            bin(Imp, &equal_codes, &member),
+            vec![projection, substitution],
+        ));
+    }
+    let forward = member_cases(&z, union, &existential, &mut forward_cases.into_iter())?;
+    let in_graph = member_cases(
+        &ordered(&v(I), &z),
+        g,
+        &member,
+        &mut reverse_cases.into_iter(),
+    )?;
+    let conditional = line(Rule::Logic, bin(Imp, &matrix, &member), vec![in_graph]);
+    let reverse = line(
+        Rule::ExistsLeft,
+        bin(Imp, &existential, &member),
+        vec![conditional],
+    );
+    Ok(general(conjunct(forward, reverse), Z))
+}
+
+fn graph_function(entries: &[Expr], segment: &Expr, g: &Expr) -> Check<Proof> {
+    let names: Vec<_> = (1..=entries.len()).map(num).collect();
+    let mut rows = vec![];
+    for (r, (index, t)) in names.iter().zip(entries).enumerate() {
+        let mut cases = vec![];
+        let value_eq = bin(Eq, &v(W), t);
+        for (s, (other, u)) in names.iter().zip(entries).enumerate() {
+            let projection = ordered_projection(Eq, index, &v(W), other, u)?;
+            let equal_codes = projection.f.1[0].clone();
+            let mut premises = vec![projection];
+            if r != s {
+                premises.push(distinct_numerals(r + 1, s + 1)?);
+            }
+            cases.push(line(
+                Rule::Logic,
+                bin(Imp, &equal_codes, &value_eq),
+                premises,
+            ));
+        }
+        let unique = general(
+            member_cases(&ordered(index, &v(W)), g, &value_eq, &mut cases.into_iter())?,
+            W,
+        );
+        let at_t = conjunct(member_at(&ordered(index, t), g)?, unique);
+        let exists = exists_from(at_t, V, t, &value_matrix(index, g))?;
+        rows.push(line(
+            Rule::Logic,
+            bin(Imp, &bin(In, index, segment), &exists.f),
+            vec![exists],
+        ));
+    }
+    let total = bin(
+        Imp,
+        &bin(In, &v(I), segment),
+        &un(Ex(V), &value_matrix(&v(I), g)),
+    );
+    Ok(line(Rule::Ca(names), un(All(I), &total), rows))
+}
+
+fn pure_union_listing() -> Check<(Config, Proof)> {
+    let mut c = config(
+        4,
+        4,
+        &[
+            ("a1", K, 3),
+            ("a2", K, 3),
+            ("b1", K, 3),
+            ("b2", K, 3),
+            ("z", K, 3),
+            ("i", K, 0),
+            ("v", K, 0),
+            ("w", K, 3),
+            ("g", D, 0),
+        ],
+    );
+    c.length = 1024;
+    c.l0 = 1024;
+    let entries: Vec<_> = (0..4).map(v).collect();
+    let union = bin(
+        Union,
+        &pair(&entries[0], &entries[1]),
+        &pair(&entries[2], &entries[3]),
+    );
+    let segment = sum((1..=4).map(|i| single(&num(i))));
+    let graph = graph(&entries);
+    let range = graph_range(&entries, &union, &segment, &graph)?;
+    let function = graph_function(&entries, &segment, &graph)?;
+    let mut proof = exists_from(
+        conjunct(range, function),
+        G,
+        &graph,
+        &listing_matrix(&union, &segment, &v(G)),
+    )?;
+    for s in (0..4).rev() {
+        proof = general(proof, s);
+    }
+    Ok((c, proof))
 }
 
 fn power() -> Check<(Config, Proof)> {
@@ -1853,6 +2185,7 @@ pub fn examples(trace: bool) -> Check<()> {
         ("listed union 2", lists(2)?),
         ("listed union 3", lists(3)?),
         ("listed union 4", lists(4)?),
+        ("pure union listing 4", pure_union_listing()?),
         ("bounded power and separation", power()?),
         ("witnessed replacement", replacement()?),
         ("graded infinity", graded()?),
@@ -1953,7 +2286,32 @@ pub fn equal_depth() -> Check<()> {
     );
     Ok(())
 }
+fn ground_escape() -> Check<()> {
+    let c = config(2, 2, &[("alpha", K, 0)]);
+    let narrow = line(
+        Rule::Ca(vec![num(1)]),
+        un(All(0), &bin(Eq, &v(0), &num(1))),
+        vec![refl(&num(1))],
+    );
+    // The second numeral can even occur elsewhere in this very model.
+    let baseline = check(&c, &conjunct(narrow.clone(), refl(&num(2))))?;
+    require(
+        baseline.j == 2 && baseline.caps == [0],
+        "groundEscape baseline",
+    )?;
+    require(
+        solve(&c, &[Arrow(num(2), 0)])? == [1],
+        "groundEscape closed-term floor",
+    )?;
+    reject(
+        "groundEscape",
+        &c,
+        &specialize(narrow, &num(2))?,
+        "Ca: incomplete or extraneous instance range",
+    )
+}
 pub fn teeth() -> Check<()> {
+    ground_escape()?;
     splice()?;
     let c = config(3, 1, &[]);
     let a = bin(Union, &seed(2), &seed(3));
@@ -2085,6 +2443,7 @@ mod tests {
             caps: r.caps,
             j: r.j,
             rho: r.rho,
+            witnesses: BTreeMap::new(),
         };
         let (_, body) = quant(&p.f, false)?;
         let witness = &body.1[0].1[1];

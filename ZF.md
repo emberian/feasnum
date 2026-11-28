@@ -75,6 +75,7 @@ All main trees use $L=l_0=48,k=1$. Small $m$ is a chosen finite subalphabet. The
 | Listed union, $n=2$ | 9 | 9 | 2 | 3 | 1 | (2,2,2) | $2^{1026}+1$ |
 | Listed union, $n=3$ | 12 | 12 | 2 | 3 | 1 | (3,3,2) | $2^{524291}+2$ |
 | Listed union, $n=4$ | 15 | 15 | 2 | 3 | 1 | (4,4,2) | $2^{68719476740}+3$ |
+| Pure $\{\in,=,[{\cdot}],+\}$ union listing, $n=4$ | 438 | 160 | 9 | 9 | 0 | (4,4,2) | $2^{68719476740}+3$ |
 | Bounded Power and Separation | 11 | 11 | 1 | 1 | 0 | (2,2,1) | 1,025 |
 | Term-witnessed Replacement | 5 | 5 | 2 | 2 | 0 | (2,2,1) | 1,025 |
 | Graded Infinity and set singletons | 29 | 26 | 3 | 3 | 1 | (3,3,1) | 524,290 |
@@ -104,6 +105,10 @@ For $n=2,3,4$ the two block lengths are respectively $(1,1),(1,2),(2,2)$. There 
 | 4 | $a=3,b=3,c=3,d=3,q=3,i=2$ |
 
 The two basic arrows are $q\to s$ and $p(i)\to q$ in the 1961 notation. Their order in the proof allows the reverse product in $H_p$, giving the third arrow $p(i)\to s$. None of the three exceeds one stroke. Without the bracket above the ordered pairs the set $G$ itself would be missing at the top of the cut. [1961, explicit-list target on pp. 201–202 and pairing on p. 209](sources/03-esenine-volpine-1961.md)
+
+To measure the actual deductive cost without the built-in `Listed` predicate or `JoinLists` macro, `pure_union_listing()` proves the $n=4$ union enumeration directly in $\{\in,=,[{\cdot}],+\}$ for arbitrary arrived entries $a_1,a_2,b_1,b_2$ ($c_1=[a_1]+[a_2]$, $c_2=[b_1]+[b_2]$, $I_4=[\alpha_1]+[\alpha_2]+[\alpha_3]+[\alpha_4]$):
+$$\exists g\,\Big(\big(\forall z\,(z\in c_1+c_2\leftrightarrow\exists i\,(i\in I_4\land P(i,z)\in g))\big)\land\big(\forall i\,(i\in I_4\to\exists v\,(P(i,v)\in g\land\forall w\,(P(i,w)\in g\to w=v)))\big)\Big).$$
+Using only singleton and binary-union membership equivalences, Kuratowski pair projection, Peano numeral distinctness ($\alpha_r\ne\alpha_s$ unfolded step by step without ground disequality axioms), and a four-case Carnap rule on $I_4$, the tree takes **438** formula occurrences ($R=160$ outside Carnap premises, $9$ basic arrows, $|\widetilde F|=9$, **19,712** explicit collation ticks, and **114,111** free-parameter valuations in $K_4\sqcup D_2$, with slot caps $a_1=a_2=b_1=b_2=z=i=v=w=3$ and $g=2$). The `--teeth` suite also verifies closed-term `groundEscape`: specializing a one-case Carnap proof of $\forall\alpha\,(\alpha=\alpha_1)$ at the closed arrived numeral $\alpha_2$ raises $h_\alpha$ from $0$ to $1$ and rejects the incomplete Carnap cover.
 
 ### 3. Nonempty subsets, including coextensive copies
 
