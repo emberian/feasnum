@@ -864,10 +864,13 @@ fn entails(mut ctx: Vec<Expr>, goal: &Expr) -> bool {
         // Forward chaining on the antecedent known at this branch.
         let facts = rest.iter().filter(|e| e.0 != Imp).cloned().collect();
         if entails(facts, &ax.1[0]) {
-            rest.push(ax.1[1].clone());
-            if entails(rest, goal) {
-                return true;
+            // Firing is monotone: the consequent subsumes the consumed implication,
+            // so the choice is committed. Retrying the other orders after a failure
+            // made n loops `P -> P` cost n! calls.
+            if !rest.contains(&ax.1[1]) {
+                rest.push(ax.1[1].clone());
             }
+            return entails(rest, goal);
         }
     }
     goal.0 == Or && goal.1.iter().any(|q| entails(ctx.clone(), q))
@@ -2310,6 +2313,37 @@ fn ground_escape() -> Check<()> {
         "Ca: incomplete or extraneous instance range",
     )
 }
+// `Logic` with a premise `P` and a loop `P -> P` (also nested as the antecedent
+// and as the consequent of a further implication) must return a verdict. `entails`
+// removes an implication from the context when it fires, so every recursive call
+// has a smaller goal or fewer connectives on the left, and a fired implication is
+// never retried in another order.
+fn logic_termination(c: &Config) -> Check<()> {
+    let p = bin(Eq, &seed(1), &seed(1));
+    let q = bin(Eq, &seed(0), &seed(1));
+    let fact = || leaf(Rule::Ground, p.clone());
+    let pp = bin(Imp, &p, &p);
+    let looped = || leaf(Rule::Logic, pp.clone());
+    check(c, &line(Rule::Logic, p.clone(), vec![fact(), looped()]))?;
+    reject(
+        "Logic P, P->P |- Q",
+        c,
+        &line(Rule::Logic, q.clone(), vec![fact(), looped()]),
+        "propositional/equality inference",
+    )?;
+    let nested = bin(Imp, &pp, &pp);
+    let both = || leaf(Rule::Logic, nested.clone());
+    reject(
+        "Logic P, P->P, (P->P)->(P->P) |- Q",
+        c,
+        &line(Rule::Logic, q.clone(), vec![fact(), looped(), both()]),
+        "propositional/equality inference",
+    )?;
+    // Forty copies of the loop: order-backtracking would need 40! calls.
+    let many = (0..40).map(|_| pp.clone()).chain([p.clone()]).collect::<Vec<_>>();
+    require(!entails(many.clone(), &q), "Logic loop accepted")?;
+    require(entails(many, &p), "Logic loop lost its premise")
+}
 pub fn teeth() -> Check<()> {
     ground_escape()?;
     splice()?;
@@ -2414,6 +2448,7 @@ pub fn teeth() -> Check<()> {
     )?;
     let p = leaf(Rule::Ground, bin(Eq, &seed(0), &seed(1)));
     reject("false ground axiom", &c, &p, "false under")?;
+    logic_termination(&config(2, 2, &[]))?;
 
     let mut closure = Family::new();
     for i in 1..=5 {
