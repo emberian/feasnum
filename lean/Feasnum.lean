@@ -53,6 +53,7 @@ open Parikh in
 #print axioms Graded.feasibility_lower_bound
 #print axioms Graded.short_consistent
 #print axioms Graded.arrived_iff
+#print axioms Graded.step_term
 #print axioms Graded.reach_needs_laws
 #print axioms Graded.doubling_upper_bound
 #print axioms Graded.doubling_chain

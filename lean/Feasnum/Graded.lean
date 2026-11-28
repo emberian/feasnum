@@ -864,18 +864,25 @@ def memEq {s : SortId} {t u : Term Γ s} (g : Option Nat) (e : D T H (.eq t u))
     (d : D T H (.mem ⟨s,g⟩ t)) : D T H (.mem ⟨s,g⟩ u) :=
   D.substEq (b := full s) (.mem ⟨s,g⟩ (@Term.var _ (full s) .here)) e d
 
+/-- The successor arrow of 1981 as a derived rule: from `t ∈ K w` and the
+    step axiom at `w`, `S t ∈ K (w+1)`. Each use costs one axiom leaf. -/
+theorem step_term {T : Theory} {w : Nat} (law : ∀ {Γ}, T (successor (Γ := Γ) w))
+    {Γ : List Slot} {H : List (Form Γ)} {t : Term Γ .K} (d : D T H (.mem (K w) t)) :
+    Nonempty (D T H (.mem (K (w+1)) (.succ t))) := by
+  have st : D T H (.ex (K (w+1)) (.eq (.var .here) (.succ (t.sub shift)))) :=
+    D.allE (D.law law) d
+  refine ⟨D.exE (c := .mem (K (w+1)) (.succ t)) st ?_⟩
+  have h : D T (Form.eq (.var .here) (.succ (t.sub shift)) :: H.map wk)
+      (.eq (@Term.var (K (w+1) :: Γ) (K (w+1)) .here) (.succ (t.sub shift))) :=
+    .hyp (List.mem_cons_self ..)
+  exact memEq (some (w+1)) h (.memVar .here)
+
 /-- From `num n ∈ K w` and the step axiom at `w`: `num (n+1) ∈ K (w+1)`. -/
 theorem step_num {T : Theory} (law : ∀ {Γ}, T (successor (Γ := Γ) w))
     (d : D T ([] : List (Form [])) (.mem (K w) (.num n))) :
     Nonempty (D T ([] : List (Form [])) (.mem (K (w+1)) (.num (n+1)))) := by
-  have st : D T ([] : List (Form [])) (.ex (K (w+1)) (.eq (.var .here) (.succ (.num n)))) :=
-    D.allE (D.law law) d
-  refine ⟨D.exE (c := .mem (K (w+1)) (.num (n+1))) st ?_⟩
-  have h : D T [Form.eq (.var .here) (.succ (.num (s := .K) n))]
-      (.eq (@Term.var [K (w+1)] (K (w+1)) .here) (.succ (.num n))) := .hyp (List.mem_cons_self ..)
-  have m1 : D T [Form.eq (.var .here) (.succ (.num (s := .K) n))]
-      (.mem (K (w+1)) (.succ (.num n))) := memEq (some (w+1)) h (.memVar .here)
-  exact memEq (some (w+1)) (.numSucc (.memFull m1)) m1
+  obtain ⟨m1⟩ := step_term law d
+  exact ⟨memEq (some (w+1)) (.numSucc (.memFull m1)) m1⟩
 
 /-- `k` step axioms take the base `m` to `m+k`. -/
 theorem chain (m k j : Nat) (le : j ≤ k) :
