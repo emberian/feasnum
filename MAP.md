@@ -251,14 +251,19 @@ Later proposals in the same family:
 ### 1.6 Other formal proposals
 
 - Z. Haniková, "Vopěnka's Alternative Set Theory as a framework for feasible numbers", arXiv:2603.02859 (2026).
-  https://arxiv.org/abs/2603.02859 [READ abstract and skim]. "The outcome of the particular analysis turns out to be
+  https://arxiv.org/abs/2603.02859 [READ in full: `sources/50-hanikova-2026-eberl-mycielski.md`]. "The outcome of the particular analysis turns out to be
   negative: the Alternative Set Theory could be taken as a model of some, but not quite all features of
   Yessenin-Volpin's feasible numbers."
-- P. Vopěnka, Mathematics in the Alternative Set Theory, Teubner 1979 (Russian translation, Moscow 1983). [MEMORY]
-  Semisets and the horizon. Sazonov calls F a "semi-set" after it.
+- P. Vopěnka, Mathematics in the Alternative Set Theory, Teubner 1979 (Russian translation, Moscow 1983). [MEMORY;
+  the book was not obtained.] Semisets and the horizon. The formal sources are A. Sochor, "Metamathematics of the
+  alternative set theory" I–III (Comment. Math. Univ. Carolinae 20 (1979), 23 (1982), 24 (1983)) and P. Pudlák,
+  A. Sochor, "Models of the alternative set theory", JSL 49 (1984) [READ: `sources/52-vopenka-ast.md`]. Sazonov calls F
+  a "semi-set" after AST; the word transfers, the closure properties do not (AST's FN is a cut closed under
+  exponentiation, and AST proves every closed term is in FN).
 - J. Mycielski, "Analysis without actual infinity", JSL 46 (1981) 625-633, https://doi.org/10.2307/2273760; "Locally
-  finite theories", JSL 51 (1986) 59-62, https://doi.org/10.2307/2273942 [MEMORY]. The bound is in the language
-  (indexed quantifiers), not in proofs.
+  finite theories", JSL 51 (1986) 59-62, https://doi.org/10.2307/2273942 [READ: `sources/51-mycielski-1981-1986.md`].
+  Two different theories: 1981 has constants `ω_p` and unindexed quantifiers; 1986 relativises quantifiers to
+  predicates `Ω_q`. In neither is a bound placed on proofs.
 - S. Lavine, Understanding the Infinite, Harvard UP 1994. [MEMORY] Fin(ZFC), built on Mycielski's theories.
 - Feng Ye, Strict Finitism and the Logic of Mathematical Applications, Springer 2011.
   https://doi.org/10.1007/978-94-007-1347-5 [MEMORY]. Analysis developed in a quantifier-free system.
@@ -703,4 +708,4 @@ Each line says what was searched.
   that mention Volpin.
 - DOIs or URLs for Gavrilenko 1984, Van Bendegem's 1994 Logique et Analyse paper, Paris–Dimitracopoulos 1982 and
   Bernays 1935.
-- Texts of Lavine, Mycielski, Vopěnka, Feng Ye, Visser and Ferreira–Ferreira. They stay [MEMORY].
+- Texts of Lavine, Vopěnka's book, Feng Ye, Visser and Ferreira–Ferreira. They stay [MEMORY].

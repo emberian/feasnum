@@ -1,8 +1,8 @@
 # CALCULUS: Many-Series Partial Terms, Arrows, and Collation
 
-Specification of a positive ultra-intuitionist kernel faithful to Esenin-Volpin 1961 (pp. 202–212, read from scans) and
-1981 (pp. 274–283, read from scans), combined with Beeson's Logic of Partial Terms (`LPT`) and Mycielski/Esenin-Volpin
-graded finite-range semantics (`sources/50-hanikova-2026-eberl-mycielski.md`).
+A calculus of partial terms over several number series, with graded ranges after Esenin-Volpin 1961 (pp. 202–212)
+and 1981 (pp. 274–293), and Beeson's logic of partial terms. Sections 2–3 are mechanised in Lean; section 4 specifies
+the occurrence calculus implemented in Rust.
 
 ---
 
@@ -16,90 +16,191 @@ On p. 202 of his 1961 Warsaw paper, Esenin-Volpin rejects four premises of tradi
 - **(d) Uncosted external detachment** ($\vdash A$ and $\vdash A \supset B \implies \vdash B$ without joining and
   identifying their occurrences, pp. 204–205, 212).
 
-Parikh's $T_1[\theta]$ (`artifact/THEORY.md`) grants (a), (b), and (d) for free—putting $2^x$ in the one-sorted signature
-as a total function symbol with unit-cost $\Pi_1$ equations `SuccExp0`, `ExpStep`, `ZeroAdd`, `ExpCong` and $O(1)$
-hash-consed formula identity. The calculus `MSPT` below removes all four assumptions at the syntactic and semantic root.
+Parikh's $T_1[\theta]$ (`artifact/THEORY.md`) grants (a), (b), and (d): $2^x$ is a total function symbol of a
+one-sorted signature with unit-cost $\Pi_1$ equations `SuccExp0`, `ExpStep`, `ZeroAdd`, `ExpCong`, and formula
+identity is $O(1)$ by hash-consing. The calculus below drops (a), (b) and (c). Costed identification, (d), is the
+subject of §4 and is not part of the Lean calculus.
 
 ---
 
-## 2. Syntax and Judgements of `MSPT` (Many-Series Partial-Term & Arrow Calculus)
+## 2. The graded calculus (`lean/Feasnum/Graded.lean`)
 
-### 2.1 Sorts (Concrete Natural Series) and Partial Operations
-- **Sorts:** A finite poset $(\mathcal{S}, \preceq)$ of series, minimally $K \prec N$ ($K$ feasible, $N$ traditional/longer;
-  extendable to $K \prec N_0 \prec N_1 \prec \dots \prec N_k$).
-- **Termoids (`Termoid`):** Each expression carries a unique syntactic sort $\sigma(t) \in \mathcal{S}$:
-  - Variables $\bar{x}^S$ of sort $S$; constants $0_S : S$; unary successor $S_S(t) : S$ for $\sigma(t) = S$;
-  - Intra-series operations $+_S(t_1, t_2), \cdot_S(t_1, t_2) : S$ (**partial** on $K$, total on $N$ under `Trad`);
-  - Cross-series / fast-growing operations $\mathrm{exp}_{K \to N}(t) : N$ for $\sigma(t) = K$ and $\mathrm{exp}_N(t) : N$
-    for $\sigma(t) = N$ (**never** $\mathrm{exp}_K : K \to K$!);
-  - Coercion $\iota_{S_1, S_2}(t) : S_2$ for $S_1 \prec S_2$ (**partial step-by-step process** unless explicitly
-    postulated total; see §3).
-- **Atomic formulas:**
-  - Definedness / termhood **`E_S(t)`** ("the termoid $t$ of sort $S$ designates an arrived event of $S$", `1961` p. 207);
-  - Strict equality $t_1 =_S t_2$ (implies $E_S(t_1) \land E_S(t_2)$) and Kleene equivalence $t_1 \simeq_S t_2 :=
-    (E_S(t_1) \lor E_S(t_2)) \to t_1 =_S t_2$;
-  - Feasibility-in-$N$ (when comparing against $T_1[\theta]$): for $y : N$, $F_K(y) := \exists x : K\, (\iota_{K,N}(x) =_N y)$,
-    with "K explicitly shorter than $\theta : N$" written $\neg \exists x : K\, (\iota_{K,N}(x) =_N \theta)$.
+This section specifies the calculus that is mechanised. Section 2.4 says how the Rust checker `mspt_check` differs.
 
-### 2.2 Arrow-Decorated Sequents and Beeson `LPT` Quantifier Rules
-A judgement has the form
-$$\mathcal{A} \;;\; \Gamma \;\vdash\; \varphi$$
-where $\Gamma$ is a finite set/list of open assumption formulas and $\mathcal{A}$ is a **multiset of substitution arrows**
-$\bar{x}^S \to t$ (`1981` pp. 276, 278, 280; no contraction on $\mathcal{A}$):
+### 2.1 Syntax
 
-1. **Strictness of atoms:** $t_1 =_S t_2 \vdash E_S(t_1)$ and $t_1 =_S t_2 \vdash E_S(t_2)$; $S_S(t)$ strict:
-   $E_S(S_S(t)) \vdash E_S(t)$; $+_S$ strict: $E_S(t_1 +_S t_2) \vdash E_S(t_1) \land E_S(t_2)$.
-2. **Guarded Universal Elimination (`LPT-AllE` + Arrow, `1981` p. 276):**
-   $$\frac{\mathcal{A}_1 ; \Gamma_1 \vdash \forall \bar{x}^S\, A(\bar{x}) \qquad \mathcal{A}_2 ; \Gamma_2 \vdash E_S(t)}{\{\bar{x}^S \to t\} \uplus \mathcal{A}_1 \uplus \mathcal{A}_2 \;;\; \Gamma_1 \cup \Gamma_2 \;\vdash\; A(t)}$$
-   **Crucial gate:** You *cannot* instantiate $\forall \bar{x}^S A(\bar{x})$ at a termoid $t$ without a derivation of
-   $E_S(t)$, AND doing so records the arrow $\bar{x}^S \to t$!
-3. **Guarded Existential Introduction (`LPT-ExI` + Arrow):**
-   $$\frac{\mathcal{A}_1 ; \Gamma_1 \vdash A(t) \qquad \mathcal{A}_2 ; \Gamma_2 \vdash E_S(t)}{\{\bar{x}^S \to t\} \uplus \mathcal{A}_1 \uplus \mathcal{A}_2 \;;\; \Gamma_1 \cup \Gamma_2 \;\vdash\; \exists \bar{x}^S\, A(\bar{x})}$$
-4. **Modus Ponens (`MP`, `1981` p. 278):** concatenates arrow multisets $\mathcal{A}_1 \uplus \mathcal{A}_2$ and enforces
-   **compositional closure (`1981` p. 280)**: whenever $\bar{x} \to t(\bar{y})$ and $\bar{y} \to s$ share an identified
-   variable slot $\bar{y}$, $\bar{x} \to t(s)$ is adjoined to $\mathcal{A}$.
-5. **Root Discharge (`MP->`, `1981` p. 278 & `wdc` p. 282):** Arrows are discharged *only at the root* once two checks pass:
-   - **Degree bound:** every function symbol $\phi$ occurring in an arrow on a finite/feasible sort $K$ has semantic
-     step growth $\le 1$ ($f(\phi(u)) \le f(u) + 1$, `1981` p. 287);
-   - **No dangerous C-cycle (`wdc`, `1981` p. 282) & closed-term floor (`1981` pp. 287–288):** the variable-slot
-     dependency graph has no cycle containing a positive-growth function edge, yielding finite weights
-     $w(\bar{x}^K) \in \mathbb{N}$ such that every arrow $\bar{x}^K \to t$ maps the entire input range into the
-     destination range: $w(\bar{x}^K) \ge w(\bar{y}^K) + d_{\bar{y}}(t)$ for every variable $\bar{y}^K$ in $t$, **and**
-     $m_K + w(\bar{x}^K) \ge \mathrm{val}(t)$ on closed/constant arrows (`groundEscape` in
-     [`lean/Feasnum/RangeAudit.lean`](lean/Feasnum/RangeAudit.lean) and [`MSPT.md`](MSPT.md)). (Note: `1961` writes
-     arrows `t → x̄`, whereas `1981` writes `x̄ → t`; Carnap's rule `(Ca)` on `1981` p. 277 presents a uniform method $M$,
-     represented in finite cuts by exhaustive case coverage over the final solved range.)
+- **Sorts.** Two series: `K` (short) and `N` (long).
+- **Slots.** A bound variable carries a slot `b = (sort, grade)`. The grade is a natural number `w` or absent.
+  `x^{K w}` ranges over the part of `K` that has arrived by grade `w`; `x^{K}` ranges over all of `K`.
+- **Terms.** Variables, numerals `n`, `S t`, `t + u`, `t · u` inside one sort; `exp(t) : N` for `t : K` or `t : N`;
+  the inclusion `ι(t) : N` for `t : K`. There is no exponential into `K`. Every operation is partial.
+- **Atoms.** `t ∈ b` ("`t` denotes an event of its series inside the range of the slot `b`") and strict equality
+  `t = u` (both sides denote the same event). Definedness `E(t)` is `t ∈ (sort, –)`.
+- **Formulas.** `⊥`, atoms, `→`, `∧`, `∀x^b`, `∃x^b`. Minimal logic plus ex falso; no excluded middle.
 
-### 2.3 Two Successor Regimes on $K$ (Testing the Three-Way Prediction)
-In `MSPT` we distinguish and test both candidate axioms for $K$:
-- **`MSPT-Strict` (Fixed-horizon partial $S_K$):** $\vdash E_K(0_K)$, $+_K$ partial, $\mathrm{exp} : K \to N$, and
-  successor on $K$ is **not** globally total ($\forall x^K \exists y^K (y = S_K x)$ holds only in its arrow-graded form).
-- **`MSPT-Graded` (Esenin-Volpin 1981 semi-closedness / Mycielski locally finite `FIN`):** Every bound variable $\bar{x}^K$
-  ranges over $K_{w(\bar{x})} = \{0, \dots, m_K + w(\bar{x})\}$. Then **graded successor totality**
-  $\vdash \forall \bar{x}^K\, \exists \bar{y}^K\, (\bar{y} =_K S_K(\bar{x}))$ (with strict arrow $\bar{y} \to S_K(\bar{x})$,
-  so $w(\bar{y}) \ge w(\bar{x}) + 1$) **holds in every finite model** $K_W = \{0, \dots, m_K + W\}$ (`W` the max weight
-  of the proof, choosing $m_K + W < \mathrm{val}(\theta)$)!
+### 2.2 Rules
+
+Propositional rules and `∀I`, `∃E` are the usual ones. The rules that differ from ordinary logic:
+
+| Rule | Premises | Conclusion |
+|---|---|---|
+| `allE` | `∀x^b A` and **`t ∈ b`** | `A[t]` |
+| `exI` | `A[t]` and **`t ∈ b`** | `∃x^b A` |
+| `memVar` | `x` bound with slot `b` | `x ∈ b` |
+| `memUp` | `t ∈ (s, w)`, `w ≤ w'` | `t ∈ (s, w')` |
+| `memFull` | `t ∈ b` | `E(t)` |
+| `memSucc`, `memAdd`, `memNum` | `S t ∈ b`; `t + u ∈ b`; `n ∈ b` and `k ≤ n` | `t ∈ b`; `t ∈ b ∧ u ∈ b`; `k ∈ b` |
+| `refl`, `strictL/R`, `substEq` | `t ∈ b`; `t = u`; `t = u` and `A[t]` | `t = t`; `E(t)`, `E(u)`; `A[u]` |
+| `numSucc`, `numAdd` | `E(S n)`; `E(n + k)` | `S n = n+1`; `n + k = n+k` |
+| `carnap` | `(i ∈ b → A[i])` for each `i = 0..N`, and `¬(N+1 ∈ b)` | `∀x^b A` |
+
+The second premise of `allE` and `exI` is a derivation in the calculus. Wave one printed the rule with the premise
+`E(t)` and a root-time test on the variable dependencies of `t`; that rule is unsound for closed `t` (grade-0 range
+`{0}` inside the series `{0,1}`: `∀x^0 (x = 0)` and `E(S0)` hold, `S0 = 0` does not). Here the instance cannot be
+formed, because `S0 ∈ (K,0)` is not derivable; `Teeth.closed_term_escape` is the countermodel.
+
+There is no base parameter and no weight assignment in the calculus. What 1981 pp. 276–288 computes as arrows and
+weights appears as derivations of membership:
+
+- the copy arrow `x̄ → ȳ` is `memVar` then `memUp`;
+- the successor arrow `x̄ → S(ȳ)` with `w(x̄) ≥ w(ȳ) + 1` is the derived rule `step_term`: from `t ∈ (K,w)` and the
+  axiom `∀x^{K w} ∃y^{K w+1} (y = S x)`, `S t ∈ (K, w+1)`. Each use spends one axiom;
+- the closed-term floor of pp. 287–288 is `memNum` from the base axiom `m ∈ (K,0)`;
+- `carnap` is the rule (Ca) of p. 277 for a range that has been exhausted. The premise that the range stops at `N`
+  is itself a formula of the calculus.
+
+### 2.3 Stages
+
+A **stage** assigns to each series an initial segment of ℕ (finite, or all of ℕ) and to each grade of a series an
+initial segment that grows with the grade. Operations are the usual ones cut off at the end of the series; a term
+denotes when every intermediate value fits. `t ∈ b` holds when `t` denotes a value inside both the series and the
+range of the grade. Quantifiers range over the slot's range.
+
+### 2.4 The Rust checker is a different formulation
+
+`kernel/src/mspt.rs` checks derivations with the `E(t)` premise and solves grades at the root from the recorded
+arrows, with the closed-term floor added as a separate constraint. The Lean calculus has the membership premise
+instead. No translation between the two is proved. The line counts in [`MSPT.md`](MSPT.md) are counts of
+`mspt_check` derivations; the theorems below are about Lean derivations, which Lean's kernel checks directly.
 
 ---
 
-## 3. Finite-Stage Semantics (`7b`)
+## 3. Theorems (`lean/Feasnum/Graded.lean`)
 
-A **finite-stage `MSPT` structure** $\mathcal{M} = \big((K_r)_{0 \le r \le R},\; (N_v)_{0 \le v \le V},\; \theta^*\big)$ consists of:
-- Nested finite initial segments $K_0 \subseteq K_1 \subseteq \dots \subseteq K_R = \{0, 1, \dots, M_K\}$ and
-  $N_0 \subseteq \dots \subseteq N_V = \{0, 1, \dots, M_N\}$ with $M_K < \theta^* \le M_N$;
-- Partial operations $S_K(a) = a + 1$ if $a < M_K$ (undefined at $M_K$), $a +_K b = a + b$ if $a + b \le M_K$ (undefined
-  otherwise), $\iota_{K,N}(a) = a$, and $\mathrm{exp}_{K \to N}(a) = 2^a$ if $2^a \le M_N$;
-- Given a `wdc` weight assignment $w$ with $m_K + \max w \le M_K$, a variable $\bar{x}^K$ ranges over $K_{m_K + w(\bar{x})}$,
-  and $E_K(t)$ holds under valuation $\rho$ iff $\llbracket t \rrbracket_\rho$ is defined and lies in $K_{M_K}$.
+Each is stated first as it is, then with the domain names removed.
 
-**Soundness & Ground-Completeness (`lean/Feasnum/MsptSemantics.lean`):** Every `wdc`-admissible `MSPT-Graded` derivation is
-sound in all finite-stage structures whose horizon covers $m_K + \max w$ (`mspt_graded_sound`); closed quantifier-free
-instantiated sequents enjoy constructive truth-table completeness over finite stage diagrams (`lpt_completeness`, while
-general first-order finite completeness fails by pigeonhole on injective total unary functions); and `¬∃x : K (ι(x) = θ)`
-together with graded successor closure on $K$ is **consistent** (`t1_analogue_consistent`, satisfied by
-$M_K = 64 < 2^{1024} = \theta^* = M_N$). In the occurrence calculus below (which makes explicit the `id(o_A, o_{A'})`
-premise also studied in Geiser's reconstruction), [`APPARENT.md`](APPARENT.md) tests whether syntactic collation alone
-blocks `T_1[2^1024]`.
+**Soundness** (`sound`). A derivation from laws true in a stage has a conclusion true in that stage. This holds for
+every stage, including the one in which both series are all of ℕ. *Without the names:* induction on derivations.
+
+**Completeness, one stage at a time** (`stage_complete`). For a stage whose series are finite, and any closed
+sequent `H ⊢ a` of the full language: it is derivable from the stage's signed atomic diagram exactly when it is true
+in the stage. *Without the names:* a finite structure in which every element has a name is axiomatised by its
+diagram and the domain-closure rule. The domain-closure rule is `carnap`. `bounded_countermodel` is the same for a
+finite list of candidate stages.
+
+**No completeness for the class of finite stages** (`hasLast_finite`, `hasLast_underivable`). "`K` has a last event"
+is true in every stage with a finite `K`. It is not derivable, from nothing or from the graded theory, because the
+stage `K = N = ℕ` is a model. So truth in all finite stages is strictly more than derivability, for this and for any
+calculus sound in ℕ.
+
+**The graded theory.** Axioms, for a base `m`: `m ∈ (K,0)`; for each permitted grade `w`,
+`∀x^{K w} ∃y^{K w+1} (y = S x)`; `∀x^K ∃y^N (y = exp x)`. No axiom says that `K` is short.
+
+**Lower bound** (`feasibility_lower_bound`, `reach_needs_laws`). Let "`K` reaches `n`" be `∃x^K (ι x = n)`. From the
+graded theory with successor axioms at the grades in a list `G`, plus any further axioms true in the stage described
+next, a derivation that `K` reaches `n` exists only if `n ≤ m + |G|`. Consequently, in the theory with the successor
+axiom at every grade, plus as axioms everything true whenever `N` is all of ℕ (total arithmetic on `N`, a total
+inclusion `ι`, all true sentences about `N`: Esenin-Volpin's Trad), any derivation that `K` reaches `n` has at least
+`n − m` axiom leaves. Derivations are trees with cut (`→I`/`→E` on arbitrary formulas) and with `carnap`.
+*Without the names:* a theory whose only range-extending axioms are `|G|` unit steps has a model of size `m + |G|`;
+the theorem is soundness applied to that model. The same shape as Parikh's Theorem 2.2 and as the 1961 plan ("a
+model in which all theorems with proofs of length ≤ l₀ are true").
+
+**Exactness** (`arrived_iff`). With successor axioms at grades `0..k−1`, `n ∈ (K,w)` is derivable exactly when
+`n ≤ m + min(w,k)`.
+
+**The postulate is free below the bound** (`short_consistent`). Adding `¬(K reaches θ)` as an axiom is consistent
+with the successor axioms at the grades in `G` whenever `m + |G| < θ`.
+
+**What the bound depends on** (`doubling_upper_bound`, `doubling_chain`, `reach_needs_laws_doubling`). Add graded
+addition at unit cost, `∀x^{K w} ∀y^{K w} ∃z^{K w+1} (z = x + y)`. Then a derivation that `K` reaches `n` exists only
+if `n ≤ (m+1)·2^{|G|}`, and `m·2^k ∈ (K,k)` is derived from `k` such axioms. With `m = 1`, `2^1024` is reached with
+1,024 adder axioms. The stage used is the one of 1981 p. 293: range of grade `w` = `φ^w(m)` for a majorant `φ`
+of the admitted functions (`stageOf` takes the sequence `i ↦ φ^i(m)` as a parameter; `φ(e) = e+1` and `φ(e) = 2e` are
+the two instances proved).
+
+### 3.1 What this does and does not vindicate in Esenin-Volpin
+
+Vindicated, for this calculus:
+
+1. *1961 pp. 203–204:* a series can contain `0`, be closed under successor in the sense available to a proof, and
+   still not contain a number equivalent to a given `θ` of a longer series. Here that is not a postulate: every
+   proof with fewer than `θ − m` axiom leaves has a model in which `K` stops before `θ`, even granting Trad for `N`.
+2. *1961 p. 204, premise (b):* the result needs `+` on `K` to be partial. With addition closed at unit cost the
+   bound becomes exponential and `2^1024` is reached in 1,024 steps. So the refusal of total `+` is doing the work,
+   and exactly that much work.
+3. *1961 p. 206, the plan of the consistency proof:* "a model in which all theorems whose proofs have length ≤ l₀ are
+   true" exists for the arithmetic of one short series, with model size computed from the proof.
+4. *1981 pp. 280–288:* ranges semi-closed under the arrows of a proof exist, and the closed-term bound of pp. 287–288
+   is needed; both are consequences of the membership premise.
+5. *1981 p. 293:* admitting further functions by iterating a majorant in the definition of the ranges is sound
+   (`t1_valid`, `add_valid` for arbitrary growth sequences).
+
+Not vindicated:
+
+1. Nothing here concerns `ZF`. The 1961 claim is a consistency proof for set theory; see [`ZF.md`](ZF.md).
+2. The bound is a theorem of ordinary mathematics (Lean, with induction on ℕ and classical logic) about the calculus.
+   It is not a proof acceptable by the standards the 1961 paper sets for itself.
+3. `θ` is not shown infeasible in any absolute sense: `arrived_iff` gives a derivation with `θ − m` steps.
+4. 1981 p. 293 undoes the specific claim about a specific number: once a majorant `φ` of the admitted functions
+   defines the ranges, the short series of a proof with `k` steps has length `φ^k(m)`. For the arithmetic that
+   paper wants (primitive recursive functions), no number named by a closed term is out of reach of a short proof.
+5. The count is of axiom leaves of a tree. 1981 pp. 306–307 proposes axioms `SP1_d`/`SP2_d` (a closed theorem implies
+   its uniform shift by `d` grades). If a shifted copy of a lemma cost one line, a proof that `K` reaches `θ` could
+   have `O(log θ)` lines while still using `θ − m` distinct grades. Whether such a rule can be added with a cost
+   that keeps the bound is open ([`OPEN.md`](OPEN.md)).
+6. The 1961 thesis about *apparent* contradictions (identification not achievable in time) is a different
+   mechanism; [`APPARENT.md`](APPARENT.md) finds that structural collation is cheap on the 124-line refutation.
+
+### 3.2 Relation to Mycielski and to Vopěnka's alternative set theory
+
+Both were read from the papers: [`sources/51-mycielski-1981-1986.md`](sources/51-mycielski-1981-1986.md),
+[`sources/52-vopenka-ast.md`](sources/52-vopenka-ast.md).
+
+**Mycielski 1986, `FIN(A)`.** Quantifiers are relativised to predicates `Ω_q` indexed by rationals, inner quantifiers
+to larger indices; every function symbol maps `Ω_p` into `Ω_q` for every `p < q`; an exchange schema makes any two
+regular relativisations above the parameters equivalent. Theorem 3.2: `A ⊢ σ` iff `FIN(A) ⊢ σ'`. Theorem 4.1: `A` is
+consistent iff every finite part of `FIN(A)` has a finite model, by Herbrand terms, depth layers and Ramsey.
+
+- *Same:* the graded theory with the successor axiom at every grade is locally finite in Mycielski's sense, and like
+  `FIN(A)` it never proves a domain bounded (the model with every range everything). `feasibility_lower_bound` is
+  its local-finiteness theorem with the model computed: `m + |G|`, no Herbrand and no Ramsey.
+- *Different, and decisive:* Mycielski's indices are an order with no metric. One index step absorbs one application
+  of any function symbol, and indices are dense, so any finite number of applications fits between `p` and `q`. The
+  grades here are a metric: one grade is one successor. The exchange schema fails in the stages above (parameter
+  `x ∈ (K,0)`: `∃y^{K 1} (y = S S x)` is false at `x = m`, `∃y^{K 2} (y = S S x)` is true), and it has to, because the
+  lower bound is exactly a count of grade steps. `FIN(A)` has no statement of the form "this numeral is not in this
+  domain" and cannot have one.
+- *Missing here:* an analogue of Theorem 3.2. `FIN(A)` proves exactly the regular relativisations of the theorems of
+  `A`. The graded calculus has no base theory whose theorems it is shown to relativise. That is an open problem,
+  stated in [`OPEN.md`](OPEN.md).
+- Mycielski 1981 (`FIN`, constants `ω_p`) is further away: one sort, classical logic, total saturating successor,
+  and axiom (1.6) puts every closed term over lower constants, including `2^{ω_p}`, below `ω_q`.
+
+**Alternative set theory.** One series `N` (a model of PA); `FN`, the finite numbers, is a proper subclass that is a
+cut closed under successor, `+`, `·` and exponentiation, with no last element and no first element above it.
+
+- AST proves `c ∈ FN` for every closed term `c`, and `AST + (c ∉ FN)` is inconsistent. So AST's horizon lies beyond
+  every name, and `2^1024` is finite in it. The graded calculus is the opposite choice: a named `θ` can be beyond the
+  short series, at the price that the short series is closed under successor only with a grade increase.
+- AST keeps classical logic and total operations and avoids the induction paradox by restricting induction on `N` to
+  set formulas. The graded calculus has no induction and partial operations.
+- The nearest common point is proof length. AST proves consistency of its set theory for proofs of `FN` length and
+  not for proofs of `N` length, and its inner consistency theorem says no proof of `FN` length refutes a true fact
+  about a finite number. `short_consistent` is the counterpart with an explicit bound: no proof with fewer than
+  `θ − m` successor grades refutes `¬(K reaches θ)`.
+- A finite stage is a set with a last element; AST's `FN` inside a number `α ∉ FN` is a semiset with none. Nothing in
+  the stage semantics models a semiset. A potentialist semantics over growing stages would be the place to look.
 
 ---
 
