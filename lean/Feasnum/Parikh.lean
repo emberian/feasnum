@@ -1,4 +1,4 @@
-import Std
+import Init
 
 namespace Feasnum.Parikh
 
@@ -214,6 +214,20 @@ theorem parikh_22b (run : Elimination r k n ps.length) (h : threshold (n * W r k
     ∃ i ≤ ps.length, IntervalCut ps m (threshold i) :=
   interval_countermodel ps (Nat.lt_of_le_of_lt (threshold_mono (leaf_copying run)) h)
 
+/-- Ground conservation, with an F-independent conclusion P. The premise
+    can in particular be the soundness result for a grounded derivation. -/
+theorem ground_conservation_22a {xs : List Nat} {P : Prop} (run : Elimination r k n xs.length) (h : n * W r k < m)
+    (derive : ∀ F : Nat → Prop, F 0 → ¬ F m → (∀ x y, F x → y ≤ x → F y) →
+      (∀ x ∈ xs, F x → F (x+1)) → P) : P := by
+  obtain ⟨c,_,cut⟩ := parikh_22a run h
+  exact derive (· ≤ c) cut.zero cut.excludes cut.downward cut.closed
+
+theorem ground_conservation_22b {ps : List Instance} {P : Prop} (run : Elimination r k n ps.length) (h : threshold (n * W r k) < m)
+    (derive : ∀ F : Nat → Prop, F 0 → F 1 → ¬ F m → (∀ x y, F x → y ≤ x → F y) →
+      (∀ p ∈ ps, F p.x → (p.op ≠ .succ → F p.y) → F p.output) → P) : P := by
+  obtain ⟨i,_,cut⟩ := parikh_22b run h
+  exact derive (· < threshold i) cut.zero cut.one cut.excludes cut.downward cut.closed
+
 namespace Teeth
 
 theorem printed_intervals_omit_zero (i) : ¬ ∃ j < i, InBand j 0 := by
@@ -269,6 +283,10 @@ def matrixQuantifiers : Jump H a b n k → Nat
 
 theorem qf_matrices (d : Jump H a b n k) : matrixQuantifiers d = 0 := by
   induction d <;> simp [matrixQuantifiers, *]
+
+theorem zero_charge_witness :
+    Nonempty (Jump [] 0 3 3 0) ∧ 3 * (0*(0+1)/2) < 3 ∧ threshold 0 < 3 :=
+  ⟨⟨.trans (.succ 0) (.trans (.succ 1) (.succ 2))⟩,by decide,by decide⟩
 
 theorem rank_zero_witness : ∃ d : Jump [] 0 128 1 15,
     matrixQuantifiers d = 0 ∧ 1 * (15*(15+1)/2) < 128 :=

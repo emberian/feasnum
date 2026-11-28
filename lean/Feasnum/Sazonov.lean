@@ -1,4 +1,4 @@
-import Std
+import Init
 
 namespace Feasnum.Sazonov
 
@@ -158,6 +158,12 @@ theorem base_sound (a : Base) (ρ) : Truth ρ a.sentence := by
     | (intro a b; by_cases h : b = 0 <;> by_cases g : a ≤ b.log2 <;>
         simp_all [doub_nat])
 
+#guard FEAS₀.length == 14
+
+theorem feas0_nat_sound (h : a ∈ FEAS₀) (ρ) : Truth ρ a := by
+  obtain ⟨i,_,rfl⟩ := List.mem_map.mp h
+  exact base_sound i ρ
+
 /-- Witness semantics for one-sided LK. Strong universals can be accepted immediately.
     Weak existential steps pay for both the witness and its displayed matrix. -/
 def Approx (m : Metric) (B : Nat) (ρ : Nat → V) : Form → Prop
@@ -183,7 +189,7 @@ private theorem member_size {a : Form} (h : a ∈ Γ) : a.width m origin ≤ seq
   | nil => contradiction
   | cons b bs ih =>
     rcases List.mem_cons.mp h with h | h
-    · subst b; exact Nat.le_max_left .. 
+    · subst b; exact Nat.le_max_left ..
     · exact Nat.le_trans (ih h) (Nat.le_max_right ..)
 
 /-- Structural and logical unary rules, with reusable side context (implicit contraction). -/
@@ -331,6 +337,17 @@ private theorem base_no_witness (a : Base) : ¬ Approx m B ρ a.sentence.neg := 
 private theorem den_nu (n) (ρ) : ((nu n).den ρ).val = n := by
   induction n <;> simp [nu,Term.den,atom, *]
 
+private theorem le_log {k v : Nat} (hk : 0 < k) : k ≤ v.log2 ↔ 2^k ≤ v := by
+  cases v with
+  | zero => simp [Nat.not_le.mpr hk]
+  | succ v => exact Nat.le_log2 (Nat.succ_ne_zero v)
+
+set_option exponentiation.threshold 1030 in
+theorem main_cutoff (v : Nat) : v.log2.log2 < 10 ↔ v < 2^1024 := by
+  have h : 10 ≤ v.log2.log2 ↔ 2^1024 ≤ v :=
+    (le_log (by decide)).trans (le_log (by decide : 0 < 1024))
+  simpa only [Nat.not_le] using not_congr h
+
 private theorem main_witness (h : Approx m B origin MainAxiom.neg) :
     ∃ t : Term, 2^1024 ≤ (t.den origin).val ∧ ((ll t).den origin).size m ≤ B := by
   obtain ⟨t,_,hw,bad⟩ := h
@@ -338,12 +355,7 @@ private theorem main_witness (h : Approx m B origin MainAxiom.neg) :
   · have big : 10 ≤ (t.den origin).val.log2.log2 := by
       simp [Approx, Form.neg,ltF,literal,Term.den,push,ll,den_nu] at bad
       omega
-    have lower {v k : Nat} (hk : 0 < k) (hv : k ≤ v.log2) : 2^k ≤ v := by
-      by_cases z : v=0
-      · simp [z] at hv; omega
-      · exact (Nat.le_log2 z).mp hv
-    apply lower (by decide)
-    exact lower (k := 10) (by decide) big
+    exact Nat.le_of_not_gt (fun small => (Nat.not_lt.mpr big) ((main_cutoff _).mpr small))
   · exact Nat.le_trans (Nat.le_max_left ..) (Nat.le_trans (Nat.le_max_left ..) hw)
 
 abbrev FromFEAS (cuts : Bool) (a : Form) := LK cuts (a :: FEAS.map Form.neg)
@@ -446,7 +458,7 @@ def not_s_ten : FromFEAS c (S (nu 10)).neg := by
 
 def closure := Form.all (imp (M x) (M (next x)))
 
-local macro "doubleWitness " u:term:max up:term:max : tactic => 
+local macro "doubleWitness " u:term:max up:term:max : tactic =>
   `(tactic| (
     openF (Form.conj (nz x) (leF $u (.log x))).neg
     witnessF (M (next $u)) with (twice x)
@@ -494,7 +506,8 @@ def cutFive : FromFEAS true (M (nu 5)) := by
   have d₄ : FromFEAS true (M (nu 4)) := by advance 3 using d₃
   advance 4 using d₄
 
-theorem cut_breaks_bound : maxLeafSize cutFive < 2^5 := by decide
+theorem cut_size : maxLeafSize cutFive = 11 := by decide
+theorem cut_breaks_bound : maxLeafSize cutFive < 2^5 := by rw [cut_size]; decide
 
 end Teeth
 end Feasnum.Sazonov
