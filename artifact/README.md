@@ -1,6 +1,6 @@
 # artifact: the contradiction, written out and counted
 
-`feas.py` is a small proof checker (about 420 lines of Python) for minimal first-order natural deduction over {0, S, +, 2^x, F, =} which
+`feas.py` is a small proof checker (under 500 lines of Python) for minimal first-order natural deduction over {0, S, +, 2^x, F, =} which
 computes, for any derivation it accepts, every size measure the literature uses. `THEORY.md` has the axioms.
 Three generators build the refutation of "F(0), F closed under successor, ¬F(θ)" in three ways.
 
