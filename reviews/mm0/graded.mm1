@@ -1,0 +1,69 @@
+-- A two-slot, one-predicate, successor-only fragment. Costs are logical
+-- grades. The two slots name occurrences; the environment assigns weights.
+delimiter $ ( ) $;
+strict provable sort claim;
+sort slot;
+sort grade;
+sort env;
+sort tm;
+sort fm;
+sort log;
+term x: slot;
+term y: slot;
+term z: grade;
+term up: grade > grade;
+term weights: grade > grade > env;
+term vr: slot > tm;
+term succ: tm > tm;
+term pred: tm > fm;
+term allP: slot > fm;
+term existsK: tm > fm; -- E_K(t), defined in the ambient series
+term both: fm > fm > fm;
+term nil: log;
+term edge: slot > tm > log;
+term join: log > log > log;
+term line: log > fm > claim;
+term weight: env > slot > grade > claim;
+term le: grade > grade > claim;
+term fits: env > tm > grade > claim;
+term good: env > log > claim;
+term sealed: env > grade > log > fm > claim;
+
+axiom weightX (a b: grade): $ weight (weights a b) x a $;
+axiom weightY (a b: grade): $ weight (weights a b) y b $;
+axiom leRefl (a: grade): $ le a a $;
+axiom leMore (a b: grade): $ le a b $ > $ le a (up b) $;
+axiom fitVar (r: env) (v: slot) (a: grade):
+  $ weight r v a $ > $ fits r (vr v) a $;
+axiom fitSucc (r: env) (t: tm) (a: grade):
+  $ fits r t a $ > $ fits r (succ t) (up a) $;
+axiom fitWeaken (r: env) (t: tm) (a b: grade):
+  $ fits r t a $ > $ le a b $ > $ fits r t b $;
+axiom goodNil (r: env): $ good r nil $;
+axiom goodEdge (r: env) (v: slot) (t: tm) (a: grade):
+  $ weight r v a $ > $ fits r t a $ > $ good r (edge v t) $;
+axiom goodJoin (r: env) (l m: log):
+  $ good r l $ > $ good r m $ > $ good r (join l m) $;
+
+-- No object-level contraction on the arrow log. Object assumptions of the
+-- example are the two empty-log hypotheses of the public theorem.
+axiom allE (v: slot) (t: tm) (l m: log):
+  $ line l (allP v) $ > $ line m (existsK t) $ >
+  $ line (join (edge v t) (join l m)) (pred t) $;
+axiom andI (l m: log) (a b: fm):
+  $ line l a $ > $ line m b $ > $ line (join l m) (both a b) $;
+axiom seal (a b cap: grade) (l: log) (p: fm):
+  $ line l p $ > $ good (weights a b) l $ > $ le a cap $ > $ le b cap $ >
+  $ sealed (weights a b) cap l p $;
+
+def instanceLog: log = $ join (edge y (succ (vr x))) (join nil nil) $;
+pub theorem twice
+  (h: $ line nil (allP y) $)
+  (e: $ line nil (existsK (succ (vr x))) $):
+  $ sealed (weights z (up z)) (up z) (join instanceLog instanceLog)
+      (both (pred (succ (vr x))) (pred (succ (vr x)))) $ = '(seal
+  (andI (allE h e) (allE h e))
+  (goodJoin
+    (goodJoin (goodEdge weightY (fitSucc (fitVar weightX))) (goodJoin goodNil goodNil))
+    (goodJoin (goodEdge weightY (fitSucc (fitVar weightX))) (goodJoin goodNil goodNil)))
+  (leMore leRefl) leRefl);

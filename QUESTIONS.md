@@ -85,6 +85,11 @@ Collected. None is known to be minimal.
 **Q2a.** Minimal DAG-line refutation of T₁[θ] for small θ, by exhaustive search or SAT over bounded derivations, in the
 artifact's calculus: θ = S^n 0 for n ≤ 8, θ = 2^(S^n 0) for n ≤ 4. Is 2n + 4 minimal for the numeral? At what n does
 a cut first beat the direct chain? (Direct 2^n: 13·2^n + 7; one level: 2n + 46; they cross at n = 2.)
+*Status (`APPARENT.md` §3, `kernel/src/search.rs`, GPT-6.2 Astra):* Certified in the `{Zero0, Step0, NotTheta}` fragment
+that **`2n + 4` is the exact global minimum of `dag_lines` for all `1 ≤ n ≤ 7`** (`6, 8, 10, 12, 14, 16, 18`; `60,180,083`
+states exhausted at `n = 7`, `0` unresolved; `3` at `n = 0`), while `L_2` reaches `19 < 20` at `n = 8`; `tree_lines`
+minima `3n + 3` certified for `0 ≤ n ≤ 4`; and over the **full 8-axiom `T₁[S^n 0]` signature**, unconditional global
+minima certified for `sym_lines` (`7` at `n = 0`, `24` at `n = 1`) and `FNP1` bytes (`23` at `n = 0`, `60` at `n = 1`).
 
 **Q2b.** Put the six constructions above into one calculus and one measure. They are the same idea (a definable cut
 closed under a faster operation) but the constants 41, 57, 6 and "16 squarings" are not comparable as they stand.
@@ -118,6 +123,11 @@ size under a stated symbol count.
 **Q3b.** Mechanise the repaired Theorem 2.2a (with its true ε-elimination bound) and test whether any derivation in T₁
 can actually violate the printed n·e*(r, ½k(k+1)) once k = 0 and r ≥ 1 (item 2) are fixed, or whether Sylvester's
 double-exponential blow-up is an artifact of sequential grade elimination.
+*Status (`LEAN.md` §3, `lean/Feasnum/Parikh.lean`, GPT-6.2 Astra):* Mechanised in zero-dependency Lean 4.36.0 (`missed_point`,
+`interval_countermodel`, `sylvester_four`, `leaf_copying`, `parikh_22a`, `parikh_22b`, `ground_conservation_22a/b`, and
+three `#tooth` negative controls including `rank_zero_witness` reaching `128 > 120` with quantifier-free matrices). In
+prose (`reviews/astra-parikh-1971.md` §4), double-exponential growth at actual critical rank `R = 1` is proved (`M = 2^(2^20)`
+at `n = 1, k ≤ 102`), while the single-tower conjecture indexed by `r = 1 + max #Q(A)` remains open.
 
 **Q3c.** How sharp is the tower in r? Parikh allows height r. The artifact reaches height h with
 r = 2^(h+1) − 2, because r counts every quantifier in the instantiated formula and I_h has 2^h − 1 of them. So between
@@ -156,6 +166,14 @@ definition of ⊥_c-conversions for NK′ (footnote 11: "to be defined appropria
 **Q4e.** §6's liberalisation, "cut formulas must contain only bounded quantifiers; bounded induction may be allowed":
 what is the bound on the Main Axiom then? Parikh's Theorem 4.4 and the IΔ₀ literature suggest numbers stay polynomial
 in the terms present, but Sazonov gives no theorem.
+*Status (`LEAN.md` §2, `lean/Feasnum/Sazonov.lean`, `reviews/grok-sazonov-1995.md`, `reviews/sazonov/bounded_cuts.py`):*
+`Q4a`–`Q4c` are mechanised in Lean 4.36.0 (`feas0_nat_sound`, `feas_metatheorem` proving `≥ 2^1024` leaves / `2^1025 + 1`
+AST / `4·2^1024 + 3` infix symbols, `m_numeral_lower_bound`, four inhabited Fact 4 proofs, and `Teeth.cutFive` breaking
+`2^5` in `11` leaves with `Cut`); Grok's Python suite (`reviews/sazonov/`) checks Facts 3, 4, and 5. On `Q4e`, **GPT-6.2
+Astra** (`reviews/sazonov/bounded_cuts.py`, `reviews/astra-wave2-critique.md` §4) refutes arbitrary syntactically bounded
+cuts: chaining 1,024 existential detours `∃v (v ≤ a + a ∧ Q_{i+1}(v))` whose bound uses the previous eigenvariable `a`
+proves `⊥` in **1,026 leaves** (`16,505` ND nodes)—showing Sazonov §6's bound requires **unabbreviated / witness-free**
+bounds rather than arbitrary `Δ_0` syntax.
 
 ## Q5. Dragalin 1985 and Orevkov 1990: the three "short proof" theorems compared
 
@@ -235,6 +253,12 @@ x → r where r contains more than 2^(2^l) strokes". Under the closure of 1961 c
 **Q6e.** 1961's finite structure can be built: atoms a₀ … a_m, the first j singletons of numerals, the rest empty,
 HF sets over them to rank ρ. For which (m, j, ρ) and which bound on quantifier depth does each ZF⁻ axiom instance
 evaluate to true? This is a finite computation and gives the actual trade-off his l = 2^(l₀+k) stands in for.
+*Status (`ZF.md`, `kernel/src/zf_checks.rs`, GPT-6.2 Astra):* `zf_checks.rs` implements `F(D_l, K_l)` clauses B, C, E–H,
+Condition II `F_p, G_p, H_p` (`Q6d` sharp `2^l − 1` stroke bound verified at `1, 3, 7, 15, 31`), `wdc` and `--ed` range
+solving, and finite `(K_j, D_ρ)` truth evaluation (`Q6e` exact criteria proved), checking positive derivations of
+singleton/Kuratowski pair projections (with distinct coextensive empty seeds), pure `{∈, =, [·], +}` enumeration of finite
+unions (`438` lines, `19,712` collation ticks, `Q7`), bounded Power+Separation, term-witnessed Replacement, and graded
+Infinity (`Q6a`).
 
 ## Q7. His reduction of consistency to a length lower bound
 
@@ -261,6 +285,11 @@ Kreisel 1967 (`08`): with ⊢_n for "provable by a proof of length ≤ n", (i) i
 ⊢_n A ⊃ B without ⊢_n B, though ⊢_n A ⊃ ((A ⊃ B) ⊃ B) for all n above a constant, (iii) extensionality fails.
 **Q8a.** For a fixed kernel and measure, exhibit the least n and concrete A, B, t, s, u for each. **Q8b.** Characterise
 the n at which ⊢_n is closed under detachment for conclusions of size ≤ s: it is so iff n ≥ some f(s); compute f.
+*Status (`kernel/src/derivations.rs` Suite D, `reviews/kimi-q2-q8.md`, `reviews/astra-wave2-critique.md` §5):* `Q8a`
+globally minimal `1`-line axiom thresholds are verified in `kernel/`. On `Q8b`, Astra proves single-budget closure at `n`
+lines is **non-monotone** (vacuously closed at `0`, fails at `1`, atomic pair fits at `3`) and even at `n = 3` fails for
+implicational conclusions (`A, A → B` with `B = B_3, U = B_4` gives `B` in `3` lines and `B → (U → B)` in `3` lines, while
+`U → B` requires `4` lines); two-budget composition of `≤ n`-line DAG proofs takes `≤ 2n + 1` lines.
 
 ## Q9. What "feasible" could mean for a proof kernel
 
@@ -274,6 +303,12 @@ at what cost? For (1) with symbol count it is finite and decidable by enumeratio
 substitution arrows it activates (3); free but contraction is charged (4). For each price list, compute the cost of
 the artifact's refutations of 2^1024 and of a tower of height 16. For (3) this needs the arrow closure of 1961
 condition II, which nobody has computed for any derivation.
+*Status (`APPARENT.md` §§1–2, `MSPT.md`, `LEAN.md`, GPT-6.2 Astra):* Computed for the first time in `apparent.rs`: on the
+124-line refutation of `2^1024`, timely part-by-part collation costs **14 ticks** at the final contradiction (`618` `IdCert`s
+total) and literal 1961 `F_p, G_p, H_p` produces **151** distinct arrow texts on the DAG (**300** on the tree, max token
+length **28**, `6,880` total ticks), so **syntactic collation and arrow count alone leave the contradiction real and cheap**—what
+blocks it is **Condition I/II partial-term designation + arrow-graded ranges (`MSPT`)**, where `T₁`'s analogue has sound
+finite models (`MsptSemantics.lean`).
 
 **Q9c. The kernel's own consistency.** Pudlák 1986 (`32`): for A ⊇ Q, no proof of Con_A(n̄) of length n^ε
 (Theorem 3.1), and for sequential schematically axiomatised A a proof of length p(n) (Theorem 5.5); ε and p are not

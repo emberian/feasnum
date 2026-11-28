@@ -61,9 +61,14 @@ $\bar{x}^S \to t$ (`1981` pp. 276, 278, 280; no contraction on $\mathcal{A}$):
 5. **Root Discharge (`MP->`, `1981` p. 278 & `wdc` p. 282):** Arrows are discharged *only at the root* once two checks pass:
    - **Degree bound:** every function symbol $\phi$ occurring in an arrow on a finite/feasible sort $K$ has semantic
      step growth $\le 1$ ($f(\phi(u)) \le f(u) + 1$, `1981` p. 287);
-   - **No dangerous C-cycle (`wdc`, `1981` p. 282):** the variable-slot dependency graph has no cycle containing a
-     function-application edge, yielding finite weights $w(\bar{x}^K) \in \mathbb{N}$ such that every arrow
-     $\bar{x}^K \to \phi(\bar{y}^K)$ satisfies $w(\bar{x}^K) \ge w(\bar{y}^K) + \mathrm{step}(\phi)$.
+   - **No dangerous C-cycle (`wdc`, `1981` p. 282) & closed-term floor (`1981` pp. 287–288):** the variable-slot
+     dependency graph has no cycle containing a positive-growth function edge, yielding finite weights
+     $w(\bar{x}^K) \in \mathbb{N}$ such that every arrow $\bar{x}^K \to t$ maps the entire input range into the
+     destination range: $w(\bar{x}^K) \ge w(\bar{y}^K) + d_{\bar{y}}(t)$ for every variable $\bar{y}^K$ in $t$, **and**
+     $m_K + w(\bar{x}^K) \ge \mathrm{val}(t)$ on closed/constant arrows (`groundEscape` in
+     [`lean/Feasnum/RangeAudit.lean`](lean/Feasnum/RangeAudit.lean) and [`MSPT.md`](MSPT.md)). (Note: `1961` writes
+     arrows `t → x̄`, whereas `1981` writes `x̄ → t`; Carnap's rule `(Ca)` on `1981` p. 277 presents a uniform method $M$,
+     represented in finite cuts by exhaustive case coverage over the final solved range.)
 
 ### 2.3 Two Successor Regimes on $K$ (Testing the Three-Way Prediction)
 In `MSPT` we distinguish and test both candidate axioms for $K$:
@@ -87,10 +92,14 @@ A **finite-stage `MSPT` structure** $\mathcal{M} = \big((K_r)_{0 \le r \le R},\;
 - Given a `wdc` weight assignment $w$ with $m_K + \max w \le M_K$, a variable $\bar{x}^K$ ranges over $K_{m_K + w(\bar{x})}$,
   and $E_K(t)$ holds under valuation $\rho$ iff $\llbracket t \rrbracket_\rho$ is defined and lies in $K_{M_K}$.
 
-**Soundness & Completeness Target (`lean/MsptSemantics.lean`):** Every `wdc`-admissible `MSPT-Graded` derivation is sound in
-all finite-stage structures whose horizon exceeds $m_K + \max w$; conversely, any formula unprovable in the partial-term
-base logic is refuted by a finite partial-term model, and `¬∃x : K (ι(x) = θ)` together with graded successor closure on
-$K$ is **consistent** (satisfied by $M_K = m_K + W < 2^{1024} = \theta^* \le M_N$).
+**Soundness & Ground-Completeness (`lean/Feasnum/MsptSemantics.lean`):** Every `wdc`-admissible `MSPT-Graded` derivation is
+sound in all finite-stage structures whose horizon covers $m_K + \max w$ (`mspt_graded_sound`); closed quantifier-free
+instantiated sequents enjoy constructive truth-table completeness over finite stage diagrams (`lpt_completeness`, while
+general first-order finite completeness fails by pigeonhole on injective total unary functions); and `¬∃x : K (ι(x) = θ)`
+together with graded successor closure on $K$ is **consistent** (`t1_analogue_consistent`, satisfied by
+$M_K = 64 < 2^{1024} = \theta^* = M_N$). In the occurrence calculus below (which makes explicit the `id(o_A, o_{A'})`
+premise also studied in Geiser's reconstruction), [`APPARENT.md`](APPARENT.md) tests whether syntactic collation alone
+blocks `T_1[2^1024]`.
 
 ---
 

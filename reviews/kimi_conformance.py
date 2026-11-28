@@ -1,4 +1,4 @@
-import explore as e
+import kimi_explore as e
 
 f = e.feas
 F, S, ZERO = f.F, f.S, f.ZERO

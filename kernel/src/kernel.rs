@@ -1041,6 +1041,74 @@ fn check_wdc_dag(arena: &Arena, proof: &Proof, order: &[StepId]) -> bool {
                 unify_slots(&maj_s[..min_s.len()], min_s, &mut uf);
                 unify_slots(&maj_s[min_s.len()..], &c_slots, &mut uf);
             }
+            Rule::AndI { left, right } => {
+                let l_s = &concl_slots[&left];
+                let r_s = &concl_slots[&right];
+                unify_slots(&c_slots[..l_s.len()], l_s, &mut uf);
+                unify_slots(&c_slots[l_s.len()..], r_s, &mut uf);
+            }
+            Rule::AndEL { prem } => {
+                let p_s = &concl_slots[&prem];
+                unify_slots(&c_slots, &p_s[..c_slots.len()], &mut uf);
+            }
+            Rule::AndER { prem } => {
+                let p_s = &concl_slots[&prem];
+                unify_slots(&c_slots, &p_s[p_s.len() - c_slots.len()..], &mut uf);
+            }
+            Rule::OrIL { left, .. } => {
+                let l_s = &concl_slots[&left];
+                unify_slots(&c_slots[..l_s.len()], l_s, &mut uf);
+            }
+            Rule::OrIR { right, .. } => {
+                let r_s = &concl_slots[&right];
+                unify_slots(&c_slots[c_slots.len() - r_s.len()..], r_s, &mut uf);
+            }
+            Rule::OrE {
+                major,
+                left_case,
+                left_hyp,
+                right_case,
+                right_hyp,
+            } => {
+                let m_s = &concl_slots[&major];
+                let l_len = arena.node(left_hyp).nq as usize;
+                if let Some(lh) = hyp_slots.get(&(left_case, left_hyp)) {
+                    unify_slots(&m_s[..l_len], lh, &mut uf);
+                }
+                if let Some(rh) = hyp_slots.get(&(right_case, right_hyp)) {
+                    unify_slots(&m_s[l_len..], rh, &mut uf);
+                }
+                unify_slots(&c_slots, &concl_slots[&left_case], &mut uf);
+                unify_slots(&c_slots, &concl_slots[&right_case], &mut uf);
+            }
+            Rule::IffI {
+                fwd,
+                fwd_hyp,
+                bwd,
+                bwd_hyp,
+            } => {
+                let a_len = arena.node(fwd_hyp).nq as usize;
+                if let Some(fh) = hyp_slots.get(&(fwd, fwd_hyp)) {
+                    unify_slots(&c_slots[..a_len], fh, &mut uf);
+                }
+                unify_slots(&c_slots[a_len..], &concl_slots[&fwd], &mut uf);
+                if let Some(bh) = hyp_slots.get(&(bwd, bwd_hyp)) {
+                    unify_slots(&c_slots[a_len..], bh, &mut uf);
+                }
+                unify_slots(&c_slots[..a_len], &concl_slots[&bwd], &mut uf);
+            }
+            Rule::IffEL { iff, left } => {
+                let i_s = &concl_slots[&iff];
+                let l_s = &concl_slots[&left];
+                unify_slots(&i_s[..l_s.len()], l_s, &mut uf);
+                unify_slots(&i_s[l_s.len()..], &c_slots, &mut uf);
+            }
+            Rule::IffER { iff, right } => {
+                let i_s = &concl_slots[&iff];
+                let r_s = &concl_slots[&right];
+                unify_slots(&i_s[..c_slots.len()], &c_slots, &mut uf);
+                unify_slots(&i_s[c_slots.len()..], r_s, &mut uf);
+            }
             Rule::AllI { body, var } => {
                 if let Some(&v_node) = fv_slots.get(&(body, var)) {
                     uf.union(c_slots[0], v_node);
@@ -1057,7 +1125,31 @@ fn check_wdc_dag(arena: &Arena, proof: &Proof, order: &[StepId]) -> bool {
                     edges.push((binder_v, target_v, strict));
                 }
             }
-            _ => {}
+            Rule::ExI { prem, witness, .. } => {
+                let binder_v = c_slots[0];
+                unify_slots(&c_slots[1..], &concl_slots[&prem], &mut uf);
+                for &fv in &arena.node(witness).fv {
+                    let src_v = *fv_slots.entry((sid, fv)).or_insert_with(|| uf.add());
+                    let strict = !matches!(arena.node(witness).tag, Tag::Var(_));
+                    edges.push((src_v, binder_v, strict));
+                }
+            }
+            Rule::ExE {
+                major,
+                case_step,
+                witness_var,
+                case_hyp,
+            } => {
+                let m_s = &concl_slots[&major];
+                if let Some(&w_node) = fv_slots.get(&(case_step, witness_var)) {
+                    uf.union(m_s[0], w_node);
+                }
+                if let Some(ch) = hyp_slots.get(&(case_step, case_hyp)) {
+                    unify_slots(&m_s[1..], ch, &mut uf);
+                }
+                unify_slots(&c_slots, &concl_slots[&case_step], &mut uf);
+            }
+            Rule::Axiom(_) | Rule::BotE { .. } | Rule::BotC { .. } => {}
         }
         concl_slots.insert(sid, c_slots);
     }
@@ -1216,6 +1308,28 @@ fn compute_tree_depth_weight(arena: &Arena, proof: &Proof, order: &[StepId]) -> 
                     }
                 }
             }
+            Rule::AndI { left, right } => {
+                let l_sw = &step_slot_w[&left];
+                let r_sw = &step_slot_w[&right];
+                sw[..l_sw.len()].copy_from_slice(l_sw);
+                sw[l_sw.len()..].copy_from_slice(r_sw);
+            }
+            Rule::AndEL { prem } => {
+                let p_sw = &step_slot_w[&prem];
+                sw.copy_from_slice(&p_sw[..n_concl_q]);
+            }
+            Rule::AndER { prem } => {
+                let p_sw = &step_slot_w[&prem];
+                sw.copy_from_slice(&p_sw[p_sw.len() - n_concl_q..]);
+            }
+            Rule::OrIL { left, .. } => {
+                let l_sw = &step_slot_w[&left];
+                sw[..l_sw.len()].copy_from_slice(l_sw);
+            }
+            Rule::OrIR { right, .. } => {
+                let r_sw = &step_slot_w[&right];
+                sw[n_concl_q - r_sw.len()..].copy_from_slice(r_sw);
+            }
             Rule::AllI { body, var } => {
                 let var_w = vw.remove(&var).unwrap_or(0);
                 sw[0] = var_w;
@@ -1243,6 +1357,34 @@ fn compute_tree_depth_weight(arena: &Arena, proof: &Proof, order: &[StepId]) -> 
                     }
                 }
                 max_w = max_w.max(local_req);
+            }
+            Rule::ExI { prem, witness, .. } => {
+                let p_sw = &step_slot_w[&prem];
+                sw[1..].copy_from_slice(p_sw);
+                let mut wit_w = 0u64;
+                for &fv in &arena.node(witness).fv {
+                    let d = u64::from(arena.var_depth_in_term(witness, fv));
+                    let cur_fv_w = vw.get(&fv).copied().unwrap_or(0);
+                    wit_w = wit_w.max(cur_fv_w.saturating_add(d));
+                }
+                sw[0] = wit_w;
+                max_w = max_w.max(wit_w);
+            }
+            Rule::ExE {
+                major,
+                case_step,
+                witness_var,
+                ..
+            } => {
+                let m_sw = &step_slot_w[&major];
+                let c_sw = &step_slot_w[&case_step];
+                let ex_w = m_sw[0];
+                let w_req = vw.remove(&witness_var).unwrap_or(0);
+                let boost = ex_w.saturating_add(w_req);
+                max_w = max_w.max(boost);
+                for (dst, &src) in sw.iter_mut().zip(c_sw.iter()) {
+                    *dst = src.saturating_add(ex_w);
+                }
             }
             _ => {}
         }

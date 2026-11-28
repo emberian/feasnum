@@ -1,6 +1,4 @@
-#[path = "../apparent.rs"] mod apparent;
-#[path = "../search.rs"] mod search;
-use apparent::LinkMode;
+use feasnum_kernel::{apparent, apparent::LinkMode, search};
 use feasnum_kernel::{arena::Arena,derivations::*,kernel::Proof};
 fn case(name:&str,h:usize,n:usize,tree:bool,mode:Option<LinkMode>,budget:Option<u128>) -> Result<(),String> {
     let mut a=Arena::new(); let theta=theta_term(&mut a,h,if name=="boolos"{1usize.checked_shl(n as u32).ok_or("numeral overflow")?}else{n});

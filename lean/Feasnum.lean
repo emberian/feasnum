@@ -1,6 +1,7 @@
 import Feasnum.MsptSemantics
 import Feasnum.Sazonov
 import Feasnum.Parikh
+import Feasnum.RangeAudit
 
 /-- A negative control is a positive kernel proof of the stated failure. -/
 local macro "#tooth " witness:term " against " claim:term : command =>
@@ -74,4 +75,9 @@ open Parikh in
 #print axioms Parikh.Teeth.zero_charge_refutation
 #print axioms Parikh.Teeth.jump_sound
 #print axioms Parikh.Teeth.rank_zero_witness
+#print axioms RangeAudit.groundEscape
+#print axioms RangeAudit.rangeExtensionFails
+#print axioms RangeAudit.iterIff
+#print axioms RangeAudit.chainBound
+#print axioms RangeAudit.fixedExclusion
 end Feasnum

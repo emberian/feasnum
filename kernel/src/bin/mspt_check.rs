@@ -1,6 +1,5 @@
 //! Experiments on pure K, the traditional N route, and finite graded arithmetic.
-#[path = "../mspt.rs"]
-mod mspt;
+use feasnum_kernel::mspt;
 
 mod translations {
     use super::mspt::{Env, Formula, Model, Nat, Poset, Slot, Term, Weights, K, N};

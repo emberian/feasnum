@@ -1,6 +1,6 @@
 # Haniková 2026, Eberl 2022, and Mycielski's Locally Finite Theories
 
-Notes on two recent papers read in full from `~/paperbin`, and what they clarify about Vopěnka's AST and Mycielski's
+Notes on two recent papers read in full from the primary PDFs/texts, and what they clarify about Vopěnka's AST and Mycielski's
 locally finite theories (`MAP.md` §1.6) before building the many-series partial-term calculus (`CALCULUS.md`).
 
 ---
@@ -46,7 +46,7 @@ locally finite theories (`MAP.md` §1.6) before building the many-series partial
   - M. Eberl, "Infinity is Not a Size", `arXiv:2208.13732v1` (2022), 16 pp.
 - **Read status.** Full text of Eberl 2022 (all 16 pages, `eberl2022-infinity-is-not-a-size-mycielski-locally-finite.txt`),
   plus the published abstracts of Mycielski 1981 and 1986. **Not read from primary PDFs:** Mycielski 1981 and 1986 are
-  behind JSTOR/Cambridge paywalls and are absent from `~/paperbin`; accounts of Mycielski's `FIN(T)` below are taken from
+  behind JSTOR/Cambridge paywalls and are absent from the local paper archive; accounts of Mycielski's `FIN(T)` below are taken from
   Mycielski's 1986 abstract, `MAP.md` §1.6, and Eberl 2022 §§1.2, 3.2, and are marked accordingly.
 - **Core mechanism and exact parallel with Esenin-Volpin 1981 pp. 280–288.**
   1. **Mycielski's `FIN(T)` (1986, via Eberl §1.2):** A first-order theory is *locally finite* if every finite subset of
@@ -68,7 +68,8 @@ locally finite theories (`MAP.md` §1.6) before building the many-series partial
      `y` of `ȳ`, `φ(y)` belongs to `rg(x̄)`, *"which does not entail that φ(φ(y)) shall be a value of x̄"*. Assigning
      weights `w(x̄) > w(ȳ)` on `wdc` (acyclic) arrow graphs sets `rg(x̄) = {d : f(d) ≤ m + w(x̄)}`—which is **Mycielski's
      graded finite-domain relativization `Ω_{m + w(x̄)}`**, discovered syntactically from substitution arrows rather than
-     explicit sort indices! And where Mycielski adds explicit Indiscernibility/Exchangeability axioms between `Ω_i` and
-     `Ω_j` (whose unrestricted form is equivalent to `Con(T)`), Esenin-Volpin 1981 p. 302 introduces `(Res)` (`∀x^c B ⊃
-     ∀x^b B`, `b < c`, sound on every finite prefix) and `(Ext)` (`∀x^b B ⊃ ∀x^c B`, `b < c`, which fails at the boundary
-     `x = 2` on p. 306 unless `B`'s Carnap presentation is extendable).
+     explicit sort indices! And where Mycielski's `FIN(T)` adds regular-relativization Indiscernibility/Exchangeability
+     axioms between `Ω_i` and `Ω_j` (so local finiteness of the whole translated theory `FIN(T)` is equivalent to
+     `Con(T)`), Esenin-Volpin 1981 p. 302 introduces `(Res)` (`∀x^c B ⊃ ∀x^b B`, `b < c`, sound on every finite prefix)
+     and `(Ext)` (`∀x^b B ⊃ ∀x^c B`, `b < c`, which fails at the boundary on p. 306 unless `B`'s Carnap presentation is
+     extendable or all witness grades are uniformly shifted via `SP1/SP2` on pp. 306–307).

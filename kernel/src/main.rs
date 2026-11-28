@@ -167,6 +167,56 @@ fn run_teeth() -> Result<(), String> {
         println!("verified  80-deep formula diamond saturates u64::MAX   (no wrap-around)");
     }
 
+    // 10. Conjunction-projection wdc cycle & ExI witness tree-weight checks (Wave-2 critic probe)
+    {
+        let mut ap = Arena::new();
+        let tp = Theory::new(&ap, vec![]).unwrap();
+        let mut pp = Proof::new();
+        let v = ap.sym("x");
+        let u = ap.sym("y");
+        let x = ap.var_sym(v);
+        let y = ap.var_sym(u);
+        let sx = ap.succ(x);
+        let fx = ap.pred_f(x);
+        let fsx = ap.pred_f(sx);
+        let fy = ap.pred_f(y);
+        let prem = pp.assume(&ap, fsx).unwrap();
+        let ex = pp.ex_i(&mut ap, prem, u, fy, sx).unwrap();
+        let cond = pp.imp_i(&mut ap, ex, fsx).unwrap();
+        let closed = pp.all_i(&mut ap, cond, v).unwrap();
+        let mex = measure(&mut ap, &tp, &pp, closed, "unused", 10);
+        assert_eq!(
+            mex.wdc_tree_depth_weight,
+            Some(1),
+            "ExI witness S(x) must record depth weight 1"
+        );
+
+        let all = ap.all(v, fx);
+        let body = ap.imp(fsx, fx);
+        let downward = ap.all(v, body);
+        let h = pp.assume(&ap, all).unwrap();
+        let d = pp.assume(&ap, downward).unwrap();
+        let inst = pp.all_e(&mut ap, h, sx).unwrap();
+        let back = pp.all_e(&mut ap, d, x).unwrap();
+        let lowered = pp.imp_e(&ap, back, inst).unwrap();
+        let gen = pp.all_i(&mut ap, lowered, v).unwrap();
+        let lemma = pp.imp_i(&mut ap, gen, all).unwrap();
+        let pair = pp.and_i(&mut ap, lemma, d).unwrap();
+        let projected = pp.and_el(&ap, pair).unwrap();
+        for (lbl, lem_sid) in [("direct", lemma), ("projected", projected)] {
+            let first = pp.imp_e(&ap, lem_sid, h).unwrap();
+            let second = pp.imp_e(&ap, lem_sid, first).unwrap();
+            let r1 = pp.imp_i(&mut ap, second, all).unwrap();
+            let root = pp.imp_i(&mut ap, r1, downward).unwrap();
+            let mp_res = measure(&mut ap, &tp, &pp, root, "unused", 10);
+            assert!(
+                !mp_res.wdc_dag,
+                "{lbl} twice-used shifting lemma must be rejected by wdc_dag"
+            );
+        }
+        println!("verified  conjunction-projection wdc cycle & ExI weight (critic probe caught)");
+    }
+
     Ok(())
 }
 

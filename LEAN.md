@@ -1,6 +1,6 @@
 # Finite stages, FEAS and the Parikh bound in Lean
 
-From `lean/`, run `lake build` with the pinned Lean 4.36.0 toolchain. The three modules import only `Init`. The umbrella checks six counterexamples and prints the axioms of 42 theorems and proof objects. To replay the kernel checks for **all four modules** after building, run `lake env leanchecker --verbose Feasnum`.
+From `lean/`, run `lake build` with the pinned Lean 4.36.0 toolchain. The four modules import only `Init`. The umbrella checks six counterexamples and prints the axioms of 47 theorems and proof objects. To replay the kernel checks for **all five modules** after building, run `lake env leanchecker --verbose Feasnum`.
 
 A full source build took 12.48 CPU seconds in the measured run. The final kernel replay took 4.20 CPU seconds. CPU time is user plus system time. The build directory occupied 12.3 MiB. Lake uses one elaboration worker per module.
 
@@ -44,4 +44,4 @@ The first `#tooth` instantiates ∀x:K. E(x) with S(10) at cap 10 after removing
 
 The interval `#tooth` proves the printed union of bands omits zero for **every** i. The k=0 control chains three successor instances to contradict ¬F(3). The matrix-rank control constructs a tree using one successor leaf and fifteen instantiations, each on a quantifier-free matrix. It yields the jump to 128, exceeding the printed bound 120. `Jump.lemmaUse` generalizes a jump under closed universal hypotheses and reuses it under an assumption. The counters charge each use of that assumption. [Parikh.lean](lean/Feasnum/Parikh.lean)
 
-All object-theory axioms are syntax or constructors. The printed Lean dependencies are subsets of `propext`, `Quot.sound` and `Classical.choice`. [Umbrella audit](lean/Feasnum.lean)
+All object-theory axioms are syntax or constructors. [`RangeAudit.lean`](lean/Feasnum/RangeAudit.lean) additionally verifies closed-term `groundEscape`, `rangeExtensionFails`, `iterIff` ($b + k \le c$), `chainBound`, and `fixedExclusion` for sequential vs. parallel graded reuse ([`reviews/astra-wave2-critique.md`](reviews/astra-wave2-critique.md)). The printed Lean dependencies across all 47 audited items are subsets of `propext`, `Quot.sound` and `Classical.choice`. [Umbrella audit](lean/Feasnum.lean)

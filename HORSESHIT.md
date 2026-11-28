@@ -18,8 +18,10 @@ gets the causality backwards:
    (a) categoricity of a single natural series, (b) everywhere-defined `a + b, a · b, a^b` on a concrete natural series
    (analysing Landau on p. 204: superposing `λn(n + b)` into a total binary `+` on a short series begs the question;
    `+, ·, a^b` are **partial**), (c) mathematical induction, and (d) external detachment without explicit occurrence
-   identification. Every short refutation in `kernel/` (`refute_cuts`, `refute_ferrante_rackoff`, `refute_solovay_graph`)
-   works only because `y + 2^x` is granted as a total term inside the same series and `ExpStep` is free. Observing that
+   identification. Every short **exponential** refutation in `kernel/` (`refute_cuts`, `refute_ferrante_rackoff`,
+   `refute_solovay_graph`) works only because `y + 2^x` is granted as a total term inside the same series and `ExpStep`
+   is free (whereas unary-numeral compressions like the 19-line `S^8 0` witness and Boolos's chain rely on higher-order /
+   iterated universal instantiation and still write `S^n 0` at the root). Observing that
    1981's `wdc` condition holds on `refute_cuts` once binary `+` and `2^x` are added back as primitive constructors is
    not catching Esenin-Volpin "smuggling feasibility in"—it is confirming that his `wdc` condition relies on his stated
    premise (b) (`f(φ(u)) ≤ f(u) + 1`, `1981` p. 287).
@@ -98,9 +100,10 @@ together with our direct scan reading of 1961 pp. 202–212 and 1981 pp. 274–2
    finite models!
 3. **The two genuinely unclosed obligations in 1981:** (i) full Replacement over arbitrary unrelativized formulas is
    explicitly deferred on p. 289 to the unpublished 1969 VINITI deposit `[4]`, and (ii) the range-extension postulate
-   `(Ext): ∀x^b B ⊃ ∀x^c B` (`b < c`, p. 302)—needed when lifting a theorem proved on a smaller range to a larger one—fails
-   unrestrictedly at the boundary (`x = 2` on `{0,1}` vs `{0,1,2}`, p. 306), and the compatibility of Carnap r.s.t.
-   extensions proposed to govern it is left uncertified on p. 305.
+   `(Ext): ∀x^b B ⊃ ∀x^c B` (`b < c`, p. 302)—needed when lifting a theorem proved on a smaller range to a larger one
+   without uniformly shifting all witness grades via `SP1/SP2` (pp. 306–307)—fails unrestrictedly at the boundary (e.g.
+   `∀x (x ≠ 2)` or `∀x ∃y^2 (y = Sx)` from `{0,1}` to `{0,1,2}`, cf. p. 306 and [`ZF.md`](ZF.md)), and the mutual
+   compatibility of Carnap r.s.t. extensions proposed to govern it is left uncertified on p. 305.
 
 ---
 

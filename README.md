@@ -1,6 +1,6 @@
 # feasnum
 
-Feasible numbers: Esenin-Volpin's ultra-intuitionism, with proof checkers that count.
+Feasible numbers: Esenin-Volpin's ultra-intuitionism, with proof checkers that count and finite-stage semantics mechanised in Lean 4.
 
 Alexander Esenin-Volpin proposed that the natural numbers are not one categorical series: there are concrete *feasible*
 series (`K`, closed under a partial or step-graded successor and explicitly shorter than `10^12`), alongside longer
@@ -9,63 +9,97 @@ traditional series (`N`), with `+`, `·`, `2^x` partial rather than total on `K`
 `1981` pp. 274–283).
 
 Classically, in Parikh's one-sorted theory `T_1[θ]` ("`0` is feasible; if `n` is feasible so is `n+1`; `θ` is not
-feasible", with `2^x` total and `Π_1` equations free), every closed `θ` yields `⊥`, and what the contradiction costs
-depends on what is counted. In Esenin-Volpin's own multi-series partial-term and occurrence-collation setting
-([`CALCULUS.md`](CALCULUS.md)), the central questions are instead: **which exact premise of the 124-line Solovay
-refutation fails first, when is a contradiction only *apparent*, and what does ordinary mathematics cost in a sound
-finite-stage logic where `T_1`'s analogue has genuine finite models?**
+feasible", with `2^x` total and `Π_1` equations free), every closed `θ` yields `⊥`. Wave 1 built a multi-measure
+workbench for `T_1[θ]`; Wave 2 builds Esenin-Volpin's own positive apparatus—many-series partial terms (`MSPT`),
+finite-stage semantics in Lean 4, occurrence-based collation without hash-consing, and positive `ZF⁻` range models—and
+settles the four core questions directly.
 
 ---
 
-## What is here
+## Headline findings
+
+1. **Where the 124-line Solovay refutation breaks—and why sorting alone is not enough ([`MSPT.md`](MSPT.md), [`kernel/src/mspt.rs`](kernel/src/mspt.rs)).**
+   - In a direct `K`-series translation (`F(t) ↦ E_K(t)`, `exp : K → N`), both the 124-line two-cut refutation and
+     Ferrante–Rackoff fail at **line 2 (`Step0`)** on every finite segment `K = [0, M_K]`, and become **ill-sorted at
+     line 7 (`SuccExp0`)** where `2^0 : N` is plugged into `+_K` (Solovay's truth-value graph fails at line 7 on `[0, 0]`,
+     uses classical `BotC` at line 25 on `[0, 3]`—whose constructive repair exposes `Step0` at **line 27**—and hits its
+     first sort mismatch at line 133).
+   - **Adversarial two-sorted `N`-bypass:** Granting *ungraded* total successor on `K`, `Trad` arithmetic on `N`, and a
+     total homomorphic inclusion `ι : K → N` lets the Solovay cut route through `F_N(y) := ∃k:K (ι(k) =_N y)` and derive
+     closed `⊥` in **351 guarded minimal-ND lines**! Blocking that bypass requires Esenin-Volpin's `1981` pp. 280–282
+     **arrow-graded semi-closedness** (`∀x^w ∃y^{w+1} (y =_K S_K x)`, where reusing `F_r` across `Step0` creates a
+     `wdc` positive C-cycle $w \ge w + 1$) or his `1961` p. 203 / `1970` p. 9 fn. step-by-step partial `ι`.
+   - **What ordinary arithmetic costs in `MSPT-Graded`:** Derived purely from guarded local Peano addition/order rules
+     with **zero `Ground` oracle steps**, conditional `0 + b = b`, `S(a) + b = S(a + b)`, associativity, monotonicity, and
+     commutativity on `K_0 = [0, 3]` take **123, 178, 237, 292, and 391 DAG lines** (`1, 2, 1, 49, 153` arrows; `max w = 0`,
+     `min M_K = 3`). Chaining $k$ graded successors forces `max w = k` (`min M_K = m + k`), whereas $k$ parallel uses keep
+     `max w = 1` (`min M_K = m + 1`).
+
+2. **Syntactic occurrence collation does *not* make `T_1[2^1024]` an apparent contradiction ([`APPARENT.md`](APPARENT.md), [`kernel/src/apparent.rs`](kernel/src/apparent.rs)).**
+   - Removing hash-consing from the kernel and requiring timely (`τ(o) < T`), part-by-part `IdCert` derivations at every
+     detachment and contradiction step shows the 124-line DAG refutation writes **2,988** tokens, issues **618** identity
+     certificates, and pairs $F(2^{2^{S^{10} 0}})$ with $\neg F(2^{2^{S^{10} 0}})$ at the final step in **14 ticks**
+     (`3,606` ticks total; `13,897` on the 525-line unfolded tree). The contradiction is **real**, not apparent, because
+     `ExpStep` rewrites the 14-symbol termoid in place without writing unary strokes.
+   - Implementing Esenin-Volpin's **printed `1961` p. 211 arrow-product recurrence** ($F_p = F_p^* \cup G_p \cup H_p$)
+     gives **151** distinct arrow texts on the DAG (**300** on the tree, max length **28** tokens, `6,880` total ticks),
+     *not* $2^{1024}$ arrows—while assembling a 28-token symbolic subterm of ground value **$2^{1024}$** (capped at $1,024$
+     when closed lemmas are sealed). Condition II blocks the proof only via **partial-term designation** in `K`, not via
+     arrow count.
+   - **Certified shortest refutations ([`kernel/src/search.rs`](kernel/src/search.rs)):** `2n + 4` is proved the **exact
+     global minimum** of `dag_lines` in $\{Zero0, Step0, NotTheta\}$ for all $1 \le n \le 7$ (`60.2M` states at $n = 7$,
+     `0` unresolved), crossed by `19 < 20` at $n = 8$; over the full 8-axiom `T_1[S^n 0]`, `sym_lines` minima are `7, 24`
+     and `FNP1` byte minima are `23, 60` for $n = 0, 1$.
+
+3. **Zero-`sorry` Lean 4.36.0 mechanisation of finite-stage semantics, Sazonov's `FEAS`, and Parikh 2.2a/b ([`LEAN.md`](LEAN.md), [`lean/`](lean/)).**
+   - Pure `Init`-only Lean package (`lake build`, `12 MB` `.lake`, 47 `#print axioms` checks, 6 `#tooth` counterexamples):
+     - [`MsptSemantics.lean`](lean/Feasnum/MsptSemantics.lean): `lpt_sound`, `mspt_graded_sound`, `derivation_wdc`,
+       constructive diagram completeness `lpt_completeness` + `bounded_countermodel`, non-vacuous finite consistency
+       `t1_analogue_consistent` ($M_K = 64 < 2^{1024} = M_N$) + inhabited `twice_successor`, and `#tooth` proofs breaking
+       unguarded `AllE` and $+1$-graded `exp_K`.
+     - [`Sazonov.lean`](lean/Feasnum/Sazonov.lean): 14-axiom `FEAS_0` (`feas0_nat_sound`), `feas_metatheorem` ($\ge 2^{1024}$
+       leaves, $\ge 2^{1025} + 1$ AST nodes, $\ge 4\cdot 2^{1024} + 3$ infix symbols for any cut-free `LK` refutation),
+       `m_numeral_lower_bound` ($\ge 2^n$), four Fact 4 derivations, and `Teeth.cutFive` ($11 < 32$ leaves with `Cut`).
+     - [`Parikh.lean`](lean/Feasnum/Parikh.lean) & [`RangeAudit.lean`](lean/Feasnum/RangeAudit.lean): `missed_point`,
+       repaired `interval_countermodel` ($x < 2^{2^i}$), Sylvester `W_R(k)` `leaf_copying`, `parikh_22a/b`, and
+       `groundEscape` / `iterIff` ($b + k \le c$).
+
+4. **Positive `ZF⁻` derivations in `F(D_l, K_l)` and `wdc` ([`ZF.md`](ZF.md), [`kernel/src/zf_checks.rs`](kernel/src/zf_checks.rs)).**
+   - Checks clauses B, C, E–H, Condition II (`2^l - 1` sharp unary stroke bound), `wdc` + `--ed` depth weights, and
+     complete finite-cut truth evaluation in $K_j \sqcup D_\rho$ across positive derivations of singleton & Kuratowski pair
+     projections (with distinct coextensive empty seeds $a_2 \ne a_3$), **pure $\{\in, =, [{\cdot}], +\}$ enumeration of
+     the union of two arbitrary finite sets** (`438` lines, `19,712` collation ticks, `114,111` valuations), bounded
+     Power+Separation (`hf`), term-witnessed Replacement, and graded Infinity—isolating unrelativized Replacement (`1981`
+     p. 289) and `(Ext)` Carnap compatibility (`1981` pp. 305–306) as the exact unproved transfer steps.
+
+---
+
+## Repository map
 
 | Path | Contents |
 |---|---|
-| [`CALCULUS.md`](CALCULUS.md) | Specification of the positive **Many-Series Partial-Term & Arrow Calculus (`MSPT`)** (Beeson `LPT` + Esenin-Volpin 1981 semi-closed arrow weights + finite-stage semantics) and the **Occurrence-Based Collation Calculus** (testing real vs. apparent contradictions without hash-consing). |
-| [`STEP.md`](STEP.md) | Analysis of the eighteen step measures along four compression axes (`Q1`), polarity obstruction for unary single-occurrence operators, Ferrante–Rackoff and Solovay signed-graph single-occurrence bounds (`Q1b`, `Q3c`), and `Q1c` DAG `ε`-translation analysis (with `∃`-eigenrule counterexample). |
-| [`HORSESHIT.md`](HORSESHIT.md) | Audit of Wave-1's `T_1[θ]` framing bias, the four scan-verified defects in Parikh 1971 §2, `Q3e` non-polynomial conservation, the exact unclosed obligations in Esenin-Volpin's 1961–1981 `ZF` texts, and corrections to earlier drafts. |
-| [`QUESTIONS.md`](QUESTIONS.md) | Research questions `Q1`–`Q9`, updated with `sources/20`–`25`, Orevkov 1990 Theorem 1, and cross-referenced findings. |
-| [`DESIGNS.md`](DESIGNS.md) | Five candidate kernel judgements (`ZF_n` byte stream, Sazonov normal + term size, Esenin-Volpin collation/arrows, bounded linear exponentials, finite HF pseudo-models). |
-| [`MAP.md`](MAP.md) | Literature map, FOM/MathOverflow debates, Vopěnka's AST, Mycielski's locally finite theories, and resource-bounded kernels. |
-| [`kernel/`](kernel/) | Rust multi-measure proof checker (`Arena`, natural-deduction verifier, `FNP1` LEB128 stream encoder/verifier, 1981 Tarjan `wdc` DAG check, Ferrante–Rackoff and Solovay truth-value-graph tower derivations up to `h = 16`, `19`-line `S^8 0` cut witness, `T_2` normal squaring, and `Q8a` minimal 1-line failure witnesses). |
-| [`artifact/`](artifact/) | Python reference checker for `T_1[θ]` (`python3 artifact/feas.py --teeth && python3 artifact/feas.py`). |
-| [`reviews/`](reviews/) | Wave-1 primary-source studies and executable checkers by **GPT-6.2 Astra** (Parikh 1971 §2 scan audit; Esenin-Volpin 1961 clauses A–L French transcription + `D_l` finite checks), **Grok** (14-axiom `FEAS_0` + normal/cut-free `LK` proofs of Sazonov's Facts 3, 4, 5), and **Kimi** (`Q2a` upper-bound schemas + `Q8a`–`Q8b` thresholds). |
-| [`sources/`](sources/) | Thirty-five source notes (`00`–`50`), including [`50-hanikova-2026-eberl-mycielski.md`](sources/50-hanikova-2026-eberl-mycielski.md) on Vopěnka's AST (`arXiv:2603.02859`), Eberl's dynamic potentialist semantics (`arXiv:2208.13732`), and Mycielski's `FIN(T)`. |
+| [`CALCULUS.md`](CALCULUS.md) | Specification of `MSPT`, `MSPT-Strict`, `MSPT-Graded`, finite-stage semantics, and occurrence collation. |
+| [`MSPT.md`](MSPT.md) | Pure-`K` failure lines, 351-line two-sorted `N`-bypass, graded Peano addition/order costs, and sequential vs. parallel reuse. |
+| [`APPARENT.md`](APPARENT.md) | Occurrence-collation replay (`14` final ticks on `2^1024`), literal 1961 $F_p, G_p, H_p$ (`151` DAG arrows), and certified `search.rs` minima. |
+| [`LEAN.md`](LEAN.md) & [`lean/`](lean/) | Zero-dependency Lean 4.36.0 proofs (`MsptSemantics`, `Sazonov`, `Parikh`, `RangeAudit`) and `#tooth` negative controls. |
+| [`ZF.md`](ZF.md) | Reconstruction of `F(D_l, K_l)` (1961–1981), positive finite-range theorem, pure `{∈, =}` union listing, and `Q6`–`Q7` results. |
+| [`STEP.md`](STEP.md) & [`HORSESHIT.md`](HORSESHIT.md) | Classical compression axes (`Q1`, `Q1b`, `Q3c`), Wave-1 framing audit, and Parikh 1971 §2 scan defects. |
+| [`QUESTIONS.md`](QUESTIONS.md), [`DESIGNS.md`](DESIGNS.md), [`MAP.md`](MAP.md) | Problem ledger (`Q1`–`Q11`) with settled Wave-1/Wave-2 status, five baseline designs, and literature map. |
+| [`kernel/`](kernel/) | Rust workspace providing four binaries: `feasnum-kernel`, `mspt_check`, `apparent_check`, and `zf_check` (each with `--teeth`). |
+| [`artifact/`](artifact/) | Seed Python reference checker for `T_1[θ]` (`python3 artifact/feas.py --teeth && python3 artifact/feas.py`). |
+| [`reviews/`](reviews/) | Cross-family studies, critiques, MM0 graded proof certificates ([`reviews/mm0/`](reviews/mm0/)), and Sazonov/Parikh/Kimi scripts. |
+| [`sources/`](sources/) | Thirty-five primary-source notes (`00`–`50`), including [`50-hanikova-2026-eberl-mycielski.md`](sources/50-hanikova-2026-eberl-mycielski.md). |
 
 ---
 
-## Primary-source reading & attribution ledger
+## Primary-source reading & model attribution
 
 - **Read from page scans directly:**
-  - *Gemini:* Parikh 1971 pp. 498–501; Esenin-Volpin 1961 pp. 202–212; Esenin-Volpin 1981 pp. 274–283.
-  - *GPT-6.2 Astra ([`reviews/`](reviews/)):* Esenin-Volpin 1961 pp. 201–223 (all 23 pages, transcribing `F(D_l, K_l)`
-    clauses A–L); Esenin-Volpin 1970 pp. 35–36, 42–43 (with pp. 29–43 in OCR); Esenin-Volpin 1981 pp. 286–295, 302, 306
-    (with pp. 274–310 in OCR); Geiser 1975 pp. 95–97; Parikh 1971 pp. 499–502.
+  - *Gemini 4 Carbon:* Parikh 1971 pp. 498–501; Esenin-Volpin 1961 pp. 202–212; Esenin-Volpin 1981 pp. 274–283.
+  - *GPT-6.2 Astra:* Esenin-Volpin 1961 pp. 201–223 (all 23 pp., French transcription of clauses A–L in [`reviews/astra-zf-1961-1981.md`](reviews/astra-zf-1961-1981.md)); Esenin-Volpin 1970 pp. 35–36, 42–43 (with pp. 29–43 in OCR); Esenin-Volpin 1981 pp. 286–295, 302, 306 (with pp. 274–310 in OCR, plus p. 277 scan in [`reviews/astra-wave2-critique.md`](reviews/astra-wave2-critique.md)); Geiser 1975 pp. 95–97; Parikh 1971 pp. 499–502 ([`reviews/astra-parikh-1971.md`](reviews/astra-parikh-1971.md)).
 - **Read in full text / partial text:**
-  - *Gemini:* Haniková 2026 (`arXiv:2603.02859`, all 16 pp.); Eberl 2022 (`arXiv:2208.13732`, all 16 pp.); Parikh 1971
-    §§1–4 text; Sazonov 1995 §§3–4 (author text lines 350–800); Pudlák 1998 §§3.2–4.2; Dragalin 1985 pp. 58–59; Orevkov
-    1990 pp. 242–243 (Theorem 1); all notes in `sources/`. (Mycielski 1981/1986 JSTOR PDFs were paywalled and read via
-    published abstracts + Eberl 2022 §§1.2, 3.2.)
-  - *Grok ([`reviews/grok-sazonov-1995.md`](reviews/grok-sazonov-1995.md)):* Sazonov 1995 full author text + checked
-    Python `FEAS` / cut-free `LK` kernel ([`reviews/sazonov/`](reviews/sazonov/)).
-  - *Kimi ([`reviews/kimi-q2-q8.md`](reviews/kimi-q2-q8.md)):* `Q2a` upper-bound optimizations (finding the `19`-line
-    `L_2` cut crossing `2n + 4` at `n = 8` without claiming unrestricted global minimality) and `Q8a`–`Q8b` conformance
-    constructions.
-
----
-
-## Active Wave-2 targets
-
-1. **Many-series partial-term & arrow-graded checker (`MSPT`, `CALCULUS.md` §§2–3).** Implement `MSPT` (`E_S(t)` guards,
-   cross-series `exp : K → N`, 1981 `wdc` semi-closed ranges), identify the exact first failing line of the 124-line
-   Solovay refutation (and test the adversarial `N`-quantified bypass to see why graded successor + non-total coercion
-   are both needed), and measure what ordinary bounded arithmetic costs in `MSPT`.
-2. **Finite-stage soundness & completeness in Lean 4 (`lean/`).** Mechanise soundness and finite-stage completeness of
-   the partial-term / graded calculus alongside Grok's pinned 14-axiom `FEAS_0` + Sazonov's Metatheorem and Astra's
-   repaired `W_R(k)` Parikh bound in zero-Mathlib Lean 4.36.0, with `#tooth` mutation checks.
-3. **Occurrence-based apparent-contradiction checker (`CALCULUS.md` §4).** Remove hash-consing from the trusted path,
-   implement arrival-ordered componentwise `id(o_1, o_2)` and literal 1961 p. 211 `F_p, G_p, H_p` arrow products, and
-   compute whether the 124-line and tower contradictions are real or apparent under explicit collation budgets.
-4. **Positive `ZF⁻` derivations in `D_l` + `wdc` (`ZF.md`).** Push concrete `ZF⁻` proofs (Kuratowski pair projections
-   and finiteness of the union of two explicit finite sets, `1961` pp. 201–202) through a `D_l` and arrow-range checker
-   built from clauses A–L, computing explicit finite models and characterizing the maximal verified fragment.
+  - *Gemini 4 Carbon:* Haniková 2026 (`arXiv:2603.02859`, all 16 pp.); Eberl 2022 (`arXiv:2208.13732`, all 16 pp.); Parikh 1971 §§1–4 text; Sazonov 1995 §§3–4 (lines 350–800); Pudlák 1998 §§3.2–4.2; Dragalin 1985 pp. 58–59; Orevkov 1990 pp. 242–243 (Theorem 1); all notes in `sources/`. (Mycielski 1981/1986 JSTOR PDFs were paywalled and read via published abstracts + Eberl 2022 §§1.2, 3.2.)
+  - *GPT-6.2 Astra:* Author of `mspt.rs`/`mspt_check.rs`/`MSPT.md` (Pass 1 + Pass 2), `apparent.rs`/`search.rs`/`apparent_check.rs`, `lean/Feasnum/{MsptSemantics,Sazonov,Parikh,RangeAudit}.lean`/`LEAN.md`, `zf_checks.rs`/`zf_check.rs`/`ZF.md` (Pass 1 + Pass 2), and [`reviews/astra-wave2-critique.md`](reviews/astra-wave2-critique.md) + [`reviews/mm0/`](reviews/mm0/) + [`reviews/sazonov/bounded_cuts.py`](reviews/sazonov/bounded_cuts.py).
+  - *Grok:* Sazonov 1995 full author text + 14-axiom `FEAS_0` / cut-free `LK` suite ([`reviews/grok-sazonov-1995.md`](reviews/grok-sazonov-1995.md), [`reviews/sazonov/`](reviews/sazonov/)).
+  - *Kimi:* `Q2a` upper-bound schemas (`19`-line `S^8 0` witness) and `Q8a`–`Q8b` conformance thresholds ([`reviews/kimi-q2-q8.md`](reviews/kimi-q2-q8.md)).
+  - *Claude:* Seed problem framing (`START.md`, `DESIGNS.md`, `MAP.md`, `artifact/`, `sources/01`–`48`) and Wave-1 review steer.

@@ -159,17 +159,19 @@ exponential rank blow-up disappear completely—even **without** primitive $\lef
    $$\Psi_{k+1}(x, v) \;:=\; \forall y_1\, \exists y_2\, \forall u_1\, \forall u_2\; \Big(
      \big[\forall w\,\forall u\, \big(((w = y_1 \land u = u_1) \lor (w = y_2 \land u = u_1) \dots) \to \Psi_k(w, u)\big)\big]
      \to \Delta(u_1, u_2, v) \Big)$$
-   —even more simply, because $\Psi_k$ is total and functional on $\{0, S0\}$ ($\forall z (\Psi_k(z, 0) \leftrightarrow
-   \neg \Psi_k(z, S0))$), for each $k \ge 0$ set:
-   $$\Psi_{k+1}(x, v) \;:=\;
-     \forall y\, \exists y'\, \forall u_1 \in \{0, S0\}\, \forall u_2 \in \{0, S0\}\; \Big(
-       \big[\forall w\,\forall u\, \big(G(x, v, y, y', u_1, u_2, w, u) \to \Psi_k(w, u)\big)\big]
-       \;\to\; H(v, u_1, u_2) \Big),$$
-   where:
-   - $G(x, v, y, y', u_1, u_2, w, u)$ selects $(w, u) \in \{(y, u_1),\, (y + 2^x, u_2)\}$ when $v = 0$ and
-     $(w, u) \in \{(y', u_1),\, (y' + 2^x, u_2)\}$ when $v = S0$ (using $v, y, y'$ only in atomic equations, zero
-     occurrences of $\Psi_k$);
-   - $H(v, u_1, u_2)$ asserts $(v = 0 \to (u_1 = 0 \to u_2 = 0)) \land (v = S0 \to (u_1 = 0 \land u_2 = S0))$.
+   - even more simply, because $\Psi_k$ is total and functional on $\{0, S0\}$ ($\forall z (\Psi_k(z, 0) \leftrightarrow
+     \neg \Psi_k(z, S0))$), for each $k \ge 0$ set (matching `refute_solovay_graph` in `kernel/src/derivations.rs`,
+     where one-occurrence `and` / `ex` macros place $\Psi_k$ under an even number of implications and hence **strictly
+     positively**):
+     $$\Psi_{k+1}(x, v) \;:=\;
+       \forall y\, \exists y'\, \exists u_1 \in \{0, S0\}\, \exists u_2 \in \{0, S0\}\; \Big(
+         H(v, u_1, u_2) \;\land\;
+         \forall w\,\forall u\, \big(G(x, v, y, y', u_1, u_2, w, u) \to \Psi_k(w, u)\big) \Big),$$
+     where:
+     - $G(x, v, y, y', u_1, u_2, w, u)$ selects $(w, u) \in \{(y, u_1),\, (y + 2^x, u_2)\}$ when $v = 0$ and
+       $(w, u) \in \{(y', u_1),\, (y' + 2^x, u_2)\}$ when $v = S0$ (using $v, y, y'$ only in atomic equations, zero
+       occurrences of $\Psi_k$);
+     - $H(v, u_1, u_2)$ asserts $(v = 0 \to (u_1 = 0 \to u_2 = 0)) \land (v = S0 \to (u_1 = 0 \land u_2 = S0))$.
    - **Counts:** $\Psi_k$ occurs **once** in $\Psi_{k+1}$! Therefore, in pure $\{\to, \bot, \forall\}$ + $\bot_c$ with
      formulas written out in full as **trees**:
      - $|\Psi_h(x, v)| = c_1 h + c_0 = \Theta(h)$ symbols (and $F$ occurs **at most twice** in $\Psi_h$ for *every* $h$!),
